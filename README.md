@@ -10,8 +10,8 @@ All content comes from a Google Sheet, entered through Google Forms. Updating th
 |---|---|---|
 | 1. Foundation | Map engine, marker artwork, Google Sheet | Done |
 | 2. Data and markers | Reads the published sheet; session pins and landmark icons | Done |
-| 3. Pop-ups | Encounter, session and landmark pop-ups (HTML allowed), Previous/Next stop | Next |
-| 4. Route and expansion | Dashed route line, multi-stop pins that open out, session list | |
+| 3. Pop-ups | Encounter, session and landmark pop-ups (HTML allowed), Previous/Next stop | Done |
+| 4. Route and expansion | Dashed route line, multi-stop pins that open out, session list | Next |
 | 5. Map tabs | Detail maps, "Open map" buttons, cross-map route links, legend | |
 | 6. Editor mode | Click to place, with prefilled Google Forms | |
 
@@ -22,7 +22,8 @@ All content comes from a Google Sheet, entered through Google Forms. Updating th
 | `tracker.js` | The file the website loads. Built from `src/`; don't edit it by hand. |
 | `src/engine.js` | Zoom, pan, full screen and grid, from the Sayarii Map Viewer v8, renamed so both can run on one page |
 | `src/icons.js` | Landmark badges, session pins and the route link (approved Dec 21, 2026) |
-| `src/tracker.js` | Page setup and, in later stages, the tracker itself |
+| `src/popup.js` | The pop-up window, safe HTML (scripts and unsafe links are removed) and date formatting |
+| `src/tracker.js` | The tracker: reads the sheet, places markers, builds the pop-ups |
 | `build.py` | Joins the `src/` files into `tracker.js`: `python3 build.py` |
 | `demo/` | Test pages: `index.html` (the tracker) and `markers.html` (the marker set) |
 | `sheet-template/` | The Google Sheet's tabs, columns and dropdown values |

@@ -370,7 +370,7 @@
       self.resize();
       self.place();
     }, function () {
-      self.msg.textContent = 'Could not load map image. Check the data-src address.';
+      self.msg.textContent = 'Could not load the map image. Check the Image URL on the Maps tab (or data-src).';
     });
   };
 
@@ -860,6 +860,235 @@
   window.SayariiTrackerEngine = { MapEngine: SayariiMap, injectCSS: injectCSS };
 })();
 
+/* Sayarii Campaign Tracker: the pop-up window, safe HTML, and date formatting. */
+(function () {
+  'use strict';
+
+  var CSS = [
+    '.sct-pop-back{position:fixed;inset:0;background:rgba(20,15,10,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;transition:opacity .15s}',
+    '.sct-pop-back.sct-open{opacity:1}',
+    '.sct-pop{position:relative;background:#F4E8CC;color:#2B2118;width:100%;max-width:660px;max-height:86vh;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.45);display:flex;flex-direction:column;overflow:hidden;font-size:16px;line-height:1.55;transform:translateY(8px);transition:transform .15s}',
+    '.sct-open .sct-pop{transform:none}',
+    '.sct-pop-x{position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;border-radius:50%;background:rgba(43,33,24,.08);color:#2B2118;font:22px/36px system-ui,sans-serif;cursor:pointer;z-index:2;padding:0}',
+    '.sct-pop-x:hover{background:rgba(43,33,24,.16)}',
+    '.sct-pop-body{overflow-y:auto;padding:22px 26px 18px;-webkit-overflow-scrolling:touch}',
+    '.sct-pop-grip{display:none}',
+    '.sct-pop-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid rgba(43,33,24,.15);background:#EFE0BE}',
+    '.sct-pop-foot:empty{display:none}',
+    '.sct-pbtn{flex:none;white-space:nowrap;border:0;border-radius:6px;background:#2B2118;color:#F4E8CC;font:600 14px system-ui,sans-serif;padding:9px 14px;cursor:pointer}',
+    '.sct-pbtn[disabled]{opacity:.35;cursor:default}',
+    '.sct-pbtn.sct-ghost{background:transparent;color:#2B2118;box-shadow:inset 0 0 0 1.5px rgba(43,33,24,.4)}',
+    '.sct-kicker{font:600 12px/1.4 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#7A6A58;margin:0 40px 4px 0}',
+    '.sct-pop h2{font-size:1.45em;line-height:1.25;margin:0 40px 8px 0}',
+    '.sct-pop h3{font-size:1.15em;margin:1.1em 0 .4em}',
+    '.sct-pop h4{font-size:1em;margin:1em 0 .3em}',
+    '.sct-pop p{margin:0 0 .8em}',
+    '.sct-pop p,.sct-pop li,.sct-pop h2,.sct-pop h3,.sct-pop h4,.sct-pop figcaption{color:inherit}',
+    '.sct-pop .sct-meta{color:#5C4E40}',
+    '.sct-pop .sct-kicker{color:#7A6A58}',
+    '.sct-pop .sct-fig figcaption{color:#6E6152}',
+    '.sct-pop a{color:#8E2A17}',
+    '.sct-pop img{max-width:100%;height:auto}',
+    '.sct-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}',
+    '.sct-chip{font:600 12px system-ui,sans-serif;background:#E3D0A8;border-radius:12px;padding:3px 10px}',
+    '.sct-meta{font-size:.92em;color:#5C4E40;margin:0 0 10px}',
+    '.sct-fig{margin:0 0 14px}',
+    '.sct-fig img{display:block;width:100%;border-radius:6px}',
+    '.sct-fig figcaption{font-size:.85em;color:#6E6152;margin-top:4px}',
+    '.sct-banner{display:block;width:calc(100% + 52px);max-width:none!important;margin:-22px -26px 16px;aspect-ratio:16/5;height:auto;object-fit:cover}',
+    '.sct-overview::after{content:"";display:block;clear:both}',
+    '.sct-ov-img{float:left;width:33%;margin:4px 25px 10px 0;border-radius:4px}',
+    '.sct-list{margin:6px 0 0;padding:0;list-style:none}',
+    '.sct-list li{margin:0 0 6px}',
+    '.sct-link{background:none;border:0;padding:0;color:#8E2A17;text-decoration:underline;font:inherit;cursor:pointer;text-align:left}',
+    '.sct-lm-head{display:flex;align-items:center;gap:12px;margin:0 40px 10px 0}',
+    '.sct-lm-head h2{margin:0}',
+    '.sct-desc{overflow-wrap:break-word}',
+    '.sct-desc table{border-collapse:collapse;margin:0 0 .8em}',
+    '.sct-desc td,.sct-desc th{border:1px solid rgba(43,33,24,.25);padding:4px 8px}',
+    '.sct-desc blockquote{margin:0 0 .8em;padding-left:12px;border-left:3px solid #C9B48A}',
+    '@media (max-width:600px){',
+    '.sct-pop-back{padding:0;align-items:flex-end}',
+    '.sct-pop{max-width:none;max-height:none;height:100%;border-radius:0}',
+    '.sct-pop-grip{display:block;width:44px;height:5px;border-radius:3px;background:rgba(43,33,24,.25);margin:8px auto 0;flex:none}',
+    '.sct-pop-body{padding:14px 18px 16px}',
+    '.sct-banner{width:calc(100% + 36px);margin:-14px -18px 14px}',
+    '.sct-pop{transform:translateY(30px)}',
+    '}',
+    'body.sct-pop-lock{overflow:hidden}'
+  ].join('');
+
+  function injectCSS() {
+    if (document.getElementById('sct-pop-css')) return;
+    var s = document.createElement('style');
+    s.id = 'sct-pop-css';
+    s.textContent = CSS;
+    document.head.appendChild(s);
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  // A link or image address is allowed if it is web (http/https), site-relative, or (links only) email.
+  function safeURL(u, allowMail) {
+    u = String(u || '').trim();
+    if (!u) return '';
+    if (/^(https?:)?\/\//i.test(u) || /^[\/.#?]/.test(u) || (allowMail && /^mailto:/i.test(u))) return u;
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) return u; // a plain relative address
+    return '';
+  }
+
+  // ---------- Safe HTML ----------
+  var KEEP = { P: 1, BR: 1, B: 1, STRONG: 1, I: 1, EM: 1, U: 1, S: 1, SMALL: 1, SUP: 1, SUB: 1, SPAN: 1,
+    H3: 1, H4: 1, UL: 1, OL: 1, LI: 1, A: 1, IMG: 1, BLOCKQUOTE: 1, HR: 1, FIGURE: 1, FIGCAPTION: 1,
+    TABLE: 1, THEAD: 1, TBODY: 1, TR: 1, TH: 1, TD: 1 };
+  var DROP = { SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, FORM: 1, INPUT: 1, BUTTON: 1, SELECT: 1,
+    TEXTAREA: 1, SVG: 1, MATH: 1, LINK: 1, META: 1, BASE: 1, NOSCRIPT: 1, TEMPLATE: 1, FRAME: 1, FRAMESET: 1, AUDIO: 1, VIDEO: 1 };
+  var ATTRS = { A: ['href', 'title'], IMG: ['src', 'alt', 'title', 'width', 'height'], TD: ['colspan', 'rowspan'], TH: ['colspan', 'rowspan'] };
+
+  function cleanNode(node) {
+    var kids = Array.prototype.slice.call(node.childNodes);
+    for (var i = 0; i < kids.length; i++) {
+      var n = kids[i];
+      if (n.nodeType === 3) continue;                 // text
+      if (n.nodeType !== 1) { node.removeChild(n); continue; } // comments etc.
+      var tag = n.tagName.toUpperCase();
+      if (DROP[tag]) { node.removeChild(n); continue; }
+      cleanNode(n);
+      if (!KEEP[tag]) {                               // unknown tag: keep its text, drop the tag
+        while (n.firstChild) node.insertBefore(n.firstChild, n);
+        node.removeChild(n);
+        continue;
+      }
+      var allow = ATTRS[tag] || [];
+      Array.prototype.slice.call(n.attributes).forEach(function (a) {
+        if (allow.indexOf(a.name.toLowerCase()) < 0) n.removeAttribute(a.name);
+      });
+      if (tag === 'A') {
+        var h = safeURL(n.getAttribute('href'), true);
+        if (h) { n.setAttribute('href', h); n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener'); }
+        else n.removeAttribute('href');
+      }
+      if (tag === 'IMG') {
+        var s = safeURL(n.getAttribute('src'));
+        if (s) { n.setAttribute('src', s); n.setAttribute('loading', 'lazy'); } else node.removeChild(n);
+      }
+    }
+  }
+
+  // Text from the sheet as safe HTML. Plain text (no tags) gets paragraphs and line breaks.
+  function richText(s) {
+    s = String(s || '').trim();
+    if (!s) return '';
+    if (!/<[a-z!\/]/i.test(s)) {
+      return s.split(/\n\s*\n/).map(function (p) { return '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>'; }).join('');
+    }
+    var doc = new DOMParser().parseFromString('<div>' + s + '</div>', 'text/html');
+    var root = doc.body.firstChild;
+    cleanNode(root);
+    return root.innerHTML;
+  }
+
+  // ---------- Dates ----------
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function fmtDate(s) {
+    s = String(s || '').trim();
+    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s), y, mo, d;
+    if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+    else if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/.exec(s))) { mo = +m[1]; d = +m[2]; y = +m[3]; if (y < 100) y += 2000; }
+    else return s;
+    if (!(mo >= 1 && mo <= 12)) return s;
+    return MONTHS[mo - 1] + ' ' + d + ', ' + y;
+  }
+
+  // ---------- The window ----------
+  var back, box, body, foot, isOpen = false, pushed = false, onAct = null, onClose = null;
+
+  function build() {
+    injectCSS();
+    back = document.createElement('div');
+    back.className = 'sct-pop-back';
+    back.innerHTML = '<div class="sct-pop" role="dialog" aria-modal="true"><div class="sct-pop-grip"></div>' +
+      '<button type="button" class="sct-pop-x" aria-label="Close">\u00d7</button>' +
+      '<div class="sct-pop-body"></div><div class="sct-pop-foot"></div></div>';
+    box = back.firstChild;
+    body = box.querySelector('.sct-pop-body');
+    foot = box.querySelector('.sct-pop-foot');
+    back.addEventListener('click', function (e) {
+      if (e.target === back) { close(); return; }
+      var a = e.target.closest ? e.target.closest('[data-act]') : null;
+      if (a && box.contains(a) && onAct) { e.preventDefault(); onAct(a.getAttribute('data-act'), a.getAttribute('data-arg')); }
+    });
+    box.querySelector('.sct-pop-x').addEventListener('click', close);
+    document.addEventListener('keydown', function (e) {
+      if (!isOpen) return;
+      if (e.key === 'Escape') { e.stopPropagation(); close(); }
+    }, true);
+    window.addEventListener('popstate', function () {
+      if (isOpen && pushed) { pushed = false; close(true); }
+    });
+    swipe();
+  }
+
+  // Phones: a downward swipe from the top of the window closes it.
+  function swipe() {
+    var y0 = null, dy = 0;
+    box.addEventListener('touchstart', function (e) {
+      if (window.innerWidth > 600 || body.scrollTop > 0 || e.touches.length !== 1) { y0 = null; return; }
+      y0 = e.touches[0].clientY; dy = 0;
+    }, { passive: true });
+    box.addEventListener('touchmove', function (e) {
+      if (y0 === null) return;
+      dy = e.touches[0].clientY - y0;
+      if (dy > 0) box.style.transform = 'translateY(' + dy + 'px)';
+    }, { passive: true });
+    box.addEventListener('touchend', function () {
+      if (y0 === null) return;
+      box.style.transform = '';
+      if (dy > 90) close();
+      y0 = null;
+    });
+  }
+
+  // content: { body: html, foot: html }; act(name, arg) handles [data-act] clicks.
+  function open(content, act, closed) {
+    if (!back) build();
+    onAct = act; onClose = closed;
+    show(content);
+    if (!isOpen) {
+      isOpen = true;
+      document.body.appendChild(back);
+      document.body.classList.add('sct-pop-lock');
+      back.offsetWidth; // start the fade from the closed state
+      back.classList.add('sct-open');
+      try { history.pushState({ sctPop: 1 }, ''); pushed = true; } catch (e) { pushed = false; }
+      box.querySelector('.sct-pop-x').focus({ preventScroll: true });
+    }
+  }
+
+  function show(content) {
+    body.innerHTML = content.body || '';
+    foot.innerHTML = content.foot || '';
+    body.scrollTop = 0;
+  }
+
+  function close(fromHistory) {
+    if (!isOpen) return;
+    isOpen = false;
+    back.classList.remove('sct-open');
+    document.body.classList.remove('sct-pop-lock');
+    if (back.parentNode) back.parentNode.removeChild(back);
+    if (pushed && fromHistory !== true) { pushed = false; try { history.back(); } catch (e) { /* ignore */ } }
+    if (onClose) onClose();
+  }
+
+  window.SayariiTrackerPopup = { open: open, show: show, close: close, isOpen: function () { return isOpen; },
+    richText: richText, esc: esc, safeURL: safeURL, fmtDate: fmtDate };
+})();
+
 /* Sayarii Campaign Tracker: reads the published Google Sheet and draws the campaign on the map.
 
    Page code:
@@ -875,15 +1104,17 @@
      data-map="world"                    which map to open first (default: Order 1 in the Maps tab)
      data-src="…"                        a plain map with no sheet (stage 1 behaviour)
 
-   Stage 2: data and markers. One map (the first by Order); every published encounter on it
-   becomes a numbered pin, every published landmark a badge. Clicks, route, tabs and editor
-   mode come in later stages. */
+   Stage 3: pop-ups. One map (the first by Order); published encounters are numbered pins and
+   published landmarks are badges. A tap or click opens the stop, its session or the landmark.
+   Route, tabs and editor mode come in later stages. */
 (function () {
   'use strict';
 
   var Engine = window.SayariiTrackerEngine;
   var Icons = window.SayariiTrackerIcons;
-  var VERSION = '0.2.0';
+  var Pop = window.SayariiTrackerPopup;
+  var esc = Pop.esc;
+  var VERSION = '0.3.0';
   var DEFAULT_GIDS = { maps: 1, sessions: 2, encounters: 3, landmarks: 4 };
   // Where the point of a pin sits inside its drawing (fractions of its width and height).
   var PIN_TIP = { x: 0.4565, y: 0.954 };
@@ -892,8 +1123,11 @@
   var CSS = [
     '.sct-tracker{position:relative}',
     '.sct-tracker .sct-markers{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}',
-    '.sct-mk{position:absolute;left:0;top:0;line-height:0;will-change:transform}',
-    '.sct-mk svg{display:block;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.25))}',
+    '.sct-mk{position:absolute;left:0;top:0;line-height:0;will-change:transform;pointer-events:auto;cursor:pointer;outline:none}',
+    '.sct-mk svg{display:block;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.25));transition:transform .12s;transform-origin:50% 95%}',
+    '.sct-mk-landmark svg{transform-origin:50% 50%}',
+    '.sct-mk:hover svg,.sct-mk:focus-visible svg,.sct-mk.sct-active svg{transform:scale(1.18)}',
+    '.sct-mk:focus-visible svg{filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 3px #2B2118)}',
     '.sct-notice{position:absolute;left:10px;bottom:10px;max-width:70%;background:rgba(29,26,22,.88);color:#fff6e4;font:13px/1.4 system-ui,sans-serif;padding:8px 10px;border-radius:6px;z-index:3}'
   ].join('');
 
@@ -1049,7 +1283,9 @@
     this.map = new Engine.MapEngine(this.mapEl);
     this.layer = document.createElement('div');
     this.layer.className = 'sct-markers';
-    this.mapEl.insertBefore(this.layer, this.mapEl.querySelector('.sct-ctrl'));
+    // Inside the map's own view, so a drag or wheel that starts on a marker still moves the map.
+    this.map.view.appendChild(this.layer);
+    this.map.view.addEventListener('pointerup', function (e) { self.tapEnd(e); });
     if (this.notEl) this.mapEl.appendChild(this.notEl);
     this.map.afterDraw = function () { self.position(); };
     if (row) this.buildMarkers(row);
@@ -1083,12 +1319,157 @@
   };
 
   Tracker.prototype.addMarker = function (kind, row, svg, anchor, label) {
-    var el = document.createElement('div');
+    var self = this, el = document.createElement('div');
     el.className = 'sct-mk sct-mk-' + kind;
     el.innerHTML = svg;
+    el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '0');
     el.setAttribute('aria-label', label);
+    el.title = label;
+    var m = { el: el, kind: kind, row: row, anchor: anchor, w: 0, h: 0 };
+    // A press that ends where it began (no drag) counts as a tap; see tapEnd.
+    el.addEventListener('pointerdown', function (e) {
+      self.tap = { m: m, id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now() };
+    });
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); self.openMarker(m); }
+    });
     this.layer.appendChild(el);
-    this.markers.push({ el: el, row: row, anchor: anchor, w: 0, h: 0 });
+    this.markers.push(m);
+  };
+
+  Tracker.prototype.tapEnd = function (e) {
+    var t = this.tap;
+    this.tap = null;
+    if (!t || t.id !== e.pointerId) return;
+    if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 6 || Date.now() - t.t > 700) return;
+    this.openMarker(t.m);
+  };
+
+  Tracker.prototype.openMarker = function (m) {
+    if (m.kind === 'landmark') this.showLandmark(m.row);
+    else this.showStop(this.data.encounters.indexOf(m.row));
+  };
+
+  // ---------- Pop-ups ----------
+
+  Tracker.prototype.sessionRow = function (n) {
+    var s = this.data.sessions;
+    for (var i = 0; i < s.length; i++) if (num(s[i].session) === num(n)) return s[i];
+    return null;
+  };
+  Tracker.prototype.landmarkRow = function (id) {
+    id = String(id || '').trim().toLowerCase();
+    var l = this.data.landmarks;
+    for (var i = 0; i < l.length; i++) if ((l[i].landmarkid || '').toLowerCase() === id) return l[i];
+    return null;
+  };
+  Tracker.prototype.stopsOf = function (n) {
+    return this.data.encounters.filter(function (e) { return num(e.session) === num(n); });
+  };
+  Tracker.prototype.sessionNumbers = function () {
+    var seen = {}, out = [];
+    this.data.sessions.concat(this.data.encounters).forEach(function (r) {
+      var n = num(r.session);
+      if (isFinite(n) && !seen[n]) { seen[n] = 1; out.push(n); }
+    });
+    return out.sort(function (a, b) { return a - b; });
+  };
+
+  Tracker.prototype.popup = function (content) {
+    var self = this;
+    var act = function (name, arg) {
+      if (name === 'stop') self.showStop(+arg, true);
+      else if (name === 'session') self.showSession(arg);
+      else if (name === 'landmark') { var l = self.landmarkRow(arg); if (l) self.showLandmark(l); }
+    };
+    if (Pop.isOpen()) Pop.show(content);
+    else Pop.open(content, act, function () { self.highlight(null); });
+  };
+
+  // Mark one marker as active (slightly larger) while its pop-up is open.
+  Tracker.prototype.highlight = function (row) {
+    for (var i = 0; i < this.markers.length; i++) this.markers[i].el.classList.toggle('sct-active', this.markers[i].row === row);
+  };
+
+  // Centre the map on a row (keeping the zoom) when it is on this map.
+  Tracker.prototype.goTo = function (row) {
+    if (!this.map || !this.map.ready || !this.mapRow) return;
+    if ((row.mapid || '').toLowerCase() !== this.mapRow.mapid.toLowerCase()) return;
+    var b = this.baseSize();
+    this.map.setView({ zoom: this.map.current().zoom, px: num(row.x) / b.w, py: num(row.y) / b.h }, true);
+  };
+
+  function sessionLabel(n, srow) {
+    var date = srow && srow.dateplayed ? ' \u00b7 ' + esc(Pop.fmtDate(srow.dateplayed)) : '';
+    return 'Session ' + esc(n) + date;
+  }
+
+  function figure(url, caption) {
+    var u = Pop.safeURL(url);
+    if (!u) return '';
+    return '<figure class="sct-fig"><img src="' + esc(u) + '" alt="' + esc(caption || '') + '" loading="lazy">' +
+      (caption ? '<figcaption>' + esc(caption) + '</figcaption>' : '') + '</figure>';
+  }
+
+  Tracker.prototype.showStop = function (i, move) {
+    var E = this.data.encounters, e = E[i];
+    if (!e) return;
+    var srow = this.sessionRow(e.session), h = '';
+    h += '<p class="sct-kicker">' + sessionLabel(e.session, srow) + (e.stop ? ' \u00b7 Stop ' + esc(e.stop) : '') + '</p>';
+    h += '<h2>' + esc(e.title || 'Untitled stop') + '</h2>';
+    var chips = [e.encountertype, e.travelmode].filter(Boolean);
+    if (chips.length) h += '<div class="sct-chips">' + chips.map(function (c) { return '<span class="sct-chip">' + esc(c) + '</span>'; }).join('') + '</div>';
+    h += figure(e.imageurl, e.imagecaption);
+    h += '<div class="sct-desc">' + Pop.richText(e.description) + '</div>';
+    if (e.npcsmet) h += '<p class="sct-meta"><strong>NPCs met:</strong> ' + esc(e.npcsmet) + '</p>';
+    var lm = e.linkedlandmark && this.landmarkRow(e.linkedlandmark);
+    if (lm) h += '<p class="sct-meta"><strong>Place:</strong> <button type="button" class="sct-link" data-act="landmark" data-arg="' + esc(lm.landmarkid) + '">' + esc(lm.name || lm.landmarkid) + '</button></p>';
+    h += '<p class="sct-meta"><button type="button" class="sct-link" data-act="session" data-arg="' + esc(e.session) + '">Session ' + esc(e.session) +
+      (srow && srow.title ? ': ' + esc(srow.title) : '') + ' overview</button></p>';
+    var foot = '<button type="button" class="sct-pbtn sct-ghost" data-act="stop" data-arg="' + (i - 1) + '"' + (i > 0 ? '' : ' disabled') + '>\u25c0 Previous stop</button>' +
+      '<button type="button" class="sct-pbtn" data-act="stop" data-arg="' + (i + 1) + '"' + (i < E.length - 1 ? '' : ' disabled') + '>Next stop \u25b6</button>';
+    this.popup({ body: h, foot: foot });
+    this.highlight(e);
+    if (move) this.goTo(e);
+  };
+
+  Tracker.prototype.showSession = function (n) {
+    var srow = this.sessionRow(n) || { session: n }, stops = this.stopsOf(n), self = this, h = '';
+    var banner = Pop.safeURL(srow.bannerimageurl);
+    if (banner) h += '<img class="sct-banner" src="' + esc(banner) + '" alt="">';
+    h += '<p class="sct-kicker">' + sessionLabel(n, srow) + '</p>';
+    h += '<h2>' + esc(srow.title || 'Session ' + n) + '</h2>';
+    if (srow.characterspresent) h += '<p class="sct-meta"><strong>Characters present:</strong> ' + esc(srow.characterspresent) + '</p>';
+    var ov = Pop.safeURL(srow.overviewimageurl);
+    h += '<div class="sct-overview sct-desc">' + (ov ? '<img class="sct-ov-img" src="' + esc(ov) + '" alt="" loading="lazy">' : '') + Pop.richText(srow.overview) + '</div>';
+    var recap = Pop.safeURL(srow.recappagelink, false);
+    if (recap) h += '<p><a href="' + esc(recap) + '" target="_blank" rel="noopener">Read the full recap</a></p>';
+    if (stops.length) {
+      h += '<h3>Stops</h3><ul class="sct-list">' + stops.map(function (e) {
+        return '<li><button type="button" class="sct-link" data-act="stop" data-arg="' + self.data.encounters.indexOf(e) + '">' +
+          esc(e.session + (e.stop ? '.' + e.stop : '')) + ' ' + esc(e.title || 'Untitled stop') + '</button></li>';
+      }).join('') + '</ul>';
+    }
+    var nums = this.sessionNumbers(), k = nums.indexOf(num(n));
+    var foot = '<button type="button" class="sct-pbtn sct-ghost" data-act="session" data-arg="' + (k > 0 ? nums[k - 1] : '') + '"' + (k > 0 ? '' : ' disabled') + '>\u25c0 Previous session</button>' +
+      '<button type="button" class="sct-pbtn" data-act="session" data-arg="' + (k >= 0 && k < nums.length - 1 ? nums[k + 1] : '') + '"' + (k >= 0 && k < nums.length - 1 ? '' : ' disabled') + '>Next session \u25b6</button>';
+    this.popup({ body: h, foot: foot });
+    this.highlight(null);
+  };
+
+  Tracker.prototype.showLandmark = function (l) {
+    var h = '<div class="sct-lm-head">' + Icons.landmarkBadge(l.type, { status: l.status, size: 44 }) + '<h2>' + esc(l.name || l.landmarkid || 'Landmark') + '</h2></div>';
+    var meta = [l.type, l.status && l.status !== 'Active' ? l.status : ''].filter(Boolean);
+    if (meta.length) h += '<div class="sct-chips">' + meta.map(function (c) { return '<span class="sct-chip">' + esc(c) + '</span>'; }).join('') + '</div>';
+    h += figure(l.imageurl, '');
+    h += '<div class="sct-desc">' + Pop.richText(l.description) + '</div>';
+    var fv = l.firstvisitedsession;
+    if (fv && isFinite(num(fv))) h += '<p class="sct-meta">First visited in <button type="button" class="sct-link" data-act="session" data-arg="' + esc(num(fv)) + '">Session ' + esc(num(fv)) + '</button></p>';
+    var site = Pop.safeURL(l.sitepagelink);
+    if (site) h += '<p><a href="' + esc(site) + '" target="_blank" rel="noopener">Read more about ' + esc(l.name || 'this place') + '</a></p>';
+    this.popup({ body: h, foot: '' });
+    this.highlight(l);
   };
 
   // Move every marker to its spot for the current view. Runs after each frame the map draws.

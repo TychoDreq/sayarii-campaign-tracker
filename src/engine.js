@@ -215,7 +215,7 @@
       self.resize();
       self.place();
     }, function () {
-      self.msg.textContent = 'Could not load map image. Check the data-src address.';
+      self.msg.textContent = 'Could not load the map image. Check the Image URL on the Maps tab (or data-src).';
     });
   };
 

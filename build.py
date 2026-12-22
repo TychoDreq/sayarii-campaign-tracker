@@ -5,7 +5,7 @@ Run from the repository folder:  python3 build.py
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-PARTS = ["src/icons.js", "src/engine.js", "src/tracker.js"]
+PARTS = ["src/icons.js", "src/engine.js", "src/popup.js", "src/tracker.js"]
 
 HEADER = """/*!
  * Sayarii Campaign Tracker
