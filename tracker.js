@@ -1137,7 +1137,7 @@
   var Icons = window.SayariiTrackerIcons;
   var Pop = window.SayariiTrackerPopup;
   var esc = Pop.esc;
-  var VERSION = '2.0.0';
+  var VERSION = '4.0.0';
   var DEFAULT_GIDS = { maps: 1, sessions: 2, encounters: 3, landmarks: 4 };
   // Where the point of a pin sits inside its drawing (fractions of its width and height).
   var PIN_TIP = { x: 0.4565, y: 0.954 };
@@ -1146,9 +1146,11 @@
   var CLUSTER_PX = 56;
   var COLORS = Icons.COLORS;
   // Route dash pattern by the travel mode of the stop the segment leads to.
+  // Older names (Sand-ship, Sea ship, River boat, Cadence airship) still draw, as their nearest match.
   var DASHES = {
-    'on foot': [6, 6], 'mounted': [12, 5, 2, 5], 'sand-ship': [16, 8], 'sea ship': [16, 8],
-    'river boat': [16, 8], 'cadence airship': [2, 7], 'portal': [1, 10]
+    'on foot': [6, 6], 'mounted': [12, 5, 2, 5], 'caravan': [12, 5, 2, 5, 2, 5],
+    'ship/boat - water': [18, 9], 'ship/boat - sand': [26, 5], 'airship': [2, 7], 'portal': [1, 10],
+    'sea ship': [18, 9], 'river boat': [18, 9], 'sand-ship': [26, 5], 'cadence airship': [2, 7]
   };
   var DEFAULT_DASH = [10, 7];
 
@@ -1841,7 +1843,7 @@
   // The brief is kept in this browser until it is cleared.
 
   var ENC_TYPES = ['Combat', 'Social', 'Discovery', 'Exploration', 'Travel', 'Rest'];
-  var TRAVEL_MODES = ['On foot', 'Mounted', 'Sand-ship', 'Sea ship', 'Cadence airship', 'River boat', 'Portal'];
+  var TRAVEL_MODES = ['On foot', 'Mounted', 'Caravan', 'Ship/Boat - Water', 'Ship/Boat - Sand', 'Airship', 'Portal'];
   var STATUSES = ['Active', 'Abandoned', 'Destroyed', 'Unknown'];
 
   Tracker.prototype.briefKey = function () { return 'sct-brief-' + this.id + '-' + (this.campaign || 'all'); };

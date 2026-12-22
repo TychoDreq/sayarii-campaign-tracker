@@ -54,7 +54,7 @@ Optional settings on the `div`:
 
 Every row of the Maps tab becomes a map tab (a tab bar appears once there are two), in Order. Each tab opens at its home view: the row's Start zoom and Start center (as the map viewer's data-zoom and data-center: a grid cell such as F7, or percent across and down such as 62 40), or the whole map when those are blank. Max zoom works like data-max-zoom. A map with a Parent map gets a Back button; a landmark's Opens maps gives its pop-up an Open map button per map; where the route moves between maps, a "Continues on" / "From" link switches tabs. Each map has a Key showing the session colours, the travel modes and the landmark types on it.
 
-Only rows with Publish = yes appear. The route's dash pattern follows each stop's travel mode (on foot, mounted, ship, airship, portal), and a session's stops collapse into one pin when they would crowd together at the current zoom. Columns are matched by name, so their order and any extra columns (such as a form's Timestamp) don't matter. X and Y are pixels on the full-size image; the Maps tab's width and height let markers line up on the phone image too.
+Only rows with Publish = yes appear. The route's dash pattern follows each stop's travel mode (On foot, Mounted, Caravan, Ship/Boat - Water, Ship/Boat - Sand, Airship, Portal), and a session's stops collapse into one pin when they would crowd together at the current zoom. Columns are matched by name, so their order and any extra columns (such as a form's Timestamp) don't matter. X and Y are pixels on the full-size image; the Maps tab's width and height let markers line up on the phone image too.
 
 ### Editor mode
 

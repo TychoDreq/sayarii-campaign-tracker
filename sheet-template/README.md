@@ -33,7 +33,7 @@ X and Y are pixels on the full-size map image. The Maps tab records each image's
 | Landmark type, shared | Wonder, Danger |
 | Landmark status | Active, Abandoned, Destroyed, Unknown |
 | Encounter type | Combat, Social, Discovery, Exploration, Travel, Rest |
-| Travel mode | On foot, Mounted, Sand-ship, Sea ship, Cadence airship, River boat, Portal |
+| Travel mode | On foot, Mounted, Caravan, Ship/Boat - Water, Ship/Boat - Sand, Airship, Portal |
 | Icon set | Desert, Jungle |
 
 ## Campaigns
