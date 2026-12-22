@@ -1,3 +1,3 @@
-Map ID,Tab label,Parent map,Icon set,Image URL,Mobile image URL,Image width (px),Image height (px),Grid size,Grid inset,Grid offset,Order
-demo,Sample Map,,Desert,sample-map.svg,,3000,2000,12x8,,,1
-campus,Sample: Research Campus,demo,Jungle,sample-detail.svg,,2000,1400,,,,2
+Map ID,Tab label,Parent map,Icon set,Image URL,Mobile image URL,Image width (px),Image height (px),Grid size,Grid inset,Grid offset,Order,Start zoom,Start center,Max zoom
+demo,Sample Map,,Desert,sample-map.svg,,3000,2000,12x8,,,1,,,
+campus,Sample: Research Campus,demo,Jungle,sample-detail.svg,,2000,1400,,,,2,2,50 45,3

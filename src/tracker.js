@@ -16,7 +16,7 @@
      data-list="false"                   hide the session list
 
    Stage 5: map tabs. Every row of the Maps tab is a tab (two or more show a tab bar); each opens at its
-   home view. Published stops are numbered pins joined by a dashed route, collapsing per session when
+   home view: its Start zoom / Start center, or the whole map. Published stops are numbered pins joined by a dashed route, collapsing per session when
    crowded; where the route moves to another map a "Continues on" / "From" link switches tabs.
    Landmarks are badges whose pop-ups can open detail maps. Each map has a Key. Editor mode comes later. */
 (function () {
@@ -303,6 +303,10 @@
       if (g) m.grid = g;
       if (row.gridinset) m.gridInset = row.gridinset;
       if (row.gridoffset) m.gridOffset = row.gridoffset;
+      // Starting view and zoom limit, as the map viewer's data-zoom / data-center / data-max-zoom.
+      if (row.startzoom) m.zoom = row.startzoom;
+      if (row.startcenter) m.center = row.startcenter.replace(/\s*%/g, '');
+      if (row.maxzoom) m.maxZoom = row.maxzoom;
       m.alt = row.tablabel || row.mapid;
     }
     this.main.appendChild(mapEl);

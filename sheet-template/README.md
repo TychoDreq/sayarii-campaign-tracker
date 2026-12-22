@@ -18,7 +18,7 @@ The tracker reads its content from the Google Sheet **Sayarii Campaign Tracker**
 
 | Tab | Columns, in order |
 |---|---|
-| Maps | Map ID, Tab label, Parent map, Icon set, Image URL, Mobile image URL, Image width (px), Image height (px), Grid size, Grid inset, Grid offset, Order |
+| Maps | Map ID, Tab label, Parent map, Icon set, Image URL, Mobile image URL, Image width (px), Image height (px), Grid size, Grid inset, Grid offset, Order, Start zoom, Start center, Max zoom |
 | Sessions | Session #, Date played, Title, Characters present, Overview, Overview image URL, Banner image URL, Recap page link, Publish |
 | Encounters | Session #, Stop #, Map ID, X, Y, Title, Encounter type, Travel mode, Description, NPCs met, Linked landmark, Image URL, Image caption, Publish |
 | Landmarks | Landmark ID, Name, Type, Status, Map ID, X, Y, Description, First visited (session #), Image URL, Opens maps, Site page link, Publish |
