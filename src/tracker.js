@@ -35,7 +35,7 @@
   var Icons = window.SayariiTrackerIcons;
   var Pop = window.SayariiTrackerPopup;
   var esc = Pop.esc;
-  var VERSION = '6.1.0';
+  var VERSION = '6.2.0';
   var DEFAULT_GIDS = { maps: 1, sessions: 2, encounters: 3, landmarks: 4 };
   // Where the point of a pin sits inside its drawing (fractions of its width and height).
   var PIN_TIP = { x: 0.4565, y: 0.954 };
@@ -1383,6 +1383,12 @@
   Tracker.prototype.renderSide = function () {
     if (!this.listEl) return;
     var mode = this.cur && this.isAnnotated(this.cur.row) ? 'layers' : 'sessions';
+    // Nothing to list (an annotated map with no layers, or a campaign with no sessions yet):
+    // no side window at all, and the map takes the full width.
+    var empty = mode === 'layers' ? !this.layerList(this.cur).length : !this.sessionNumbers().length;
+    this.listEl.style.display = empty ? 'none' : '';
+    this.el.classList.toggle('sct-noside', empty);
+    if (empty) { this.sideMode = null; return; }
     if (this.sideMode === mode && mode === 'sessions') return;   // the session list is the same on every tab
     this.sideMode = mode;
     this.listEl.innerHTML = mode === 'layers' ? this.layersHTML(this.cur) : this.sessionsHTML();
