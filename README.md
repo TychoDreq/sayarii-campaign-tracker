@@ -21,7 +21,7 @@ All content comes from a Google Sheet. Entries are sketched on the map in editor
 |---|---|
 | `tracker.js` | The file the website loads. Built from `src/`; don't edit it by hand. |
 | `src/engine.js` | Zoom, pan, full screen and grid, from the Sayarii Map Viewer v8, renamed so both can run on one page |
-| `src/icons.js` | Landmark badges, session pins and the route link (approved Dec 21, 2026) |
+| `src/icons.js` | Landmark badges (desert, jungle, urban and shared sets), session pins and the route link |
 | `src/popup.js` | The pop-up window, safe HTML (scripts and unsafe links are removed) and date formatting |
 | `src/tracker.js` | The tracker: reads the sheet, places markers, builds the pop-ups |
 | `build.py` | Joins the `src/` files into `tracker.js`: `python3 build.py` |

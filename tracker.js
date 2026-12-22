@@ -13,7 +13,7 @@
   var COLORS = {
     ink: '#2B2118',
     parchment: '#F4E8CC',
-    sets: { desert: '#B7772F', jungle: '#2E6B3F', shared: '#5E5568' },
+    sets: { desert: '#B7772F', jungle: '#2E6B3F', urban: '#3F5A7A', shared: '#5E5568' },
     latest: '#C8361F',
     past: '#8A7A66'
   };
@@ -79,6 +79,47 @@
       'M6.5 4c1.2 5 1 10.5-1.3 16', 'M12 3c1.2 6 1 11.5-1.3 18', 'M17.5 4c1.2 5 1 10.5-1.3 16'] },
     'Trail Marker': { set: 'jungle', d: [
       'M12 3v18', 'M9 21h6', 'M12 5.5h6.5l2 2-2 2H12', 'M12 12H5.5l-2 2 2 2H12'] },
+
+    // Urban set
+    'Shop': { set: 'urban', d: [
+      'M3 9l2-5h14l2 5', 'M3 9a2.25 2.25 0 0 0 4.5 0a2.25 2.25 0 0 0 4.5 0a2.25 2.25 0 0 0 4.5 0a2.25 2.25 0 0 0 4.5 0',
+      'M5 11.5V20h14v-8.5', 'M10 20v-4.5h4V20', 'M2.5 20h19'] },
+    'Market': { set: 'urban', d: [
+      'M2.5 11L7 5l4.5 6z', 'M12.5 11L17 5l4.5 6z', 'M4 11v9', 'M10 11v9', 'M14 11v9', 'M20 11v9', 'M3 15.5h18', 'M2 20h20'] },
+    'Inn / Tavern': { set: 'urban', d: [
+      'M6 7.5h9v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1z', 'M15 10.5h2.5a2 2 0 0 1 2 2v2.5a2 2 0 0 1-2 2H15',
+      'M5.5 7.5c0-2 1.6-3 3-2.4C9.3 3.8 11 3.5 12.2 4.5c1.2-.8 3.3-.3 3.3 3', 'M9 11v6.5', 'M12 11v6.5'] },
+    'Stable': { set: 'urban', d: [
+      'M6.5 20C5.2 16.5 4.5 14 4.5 11.5a7.5 7.5 0 0 1 15 0c0 2.5-.7 5-2 8.5',
+      'M9.5 19.5c-.9-3-1.4-5-1.4-7.6a3.9 3.9 0 0 1 7.8 0c0 2.6-.5 4.6-1.4 7.6', 'M6.5 20h3', 'M14.5 19.5h3'],
+      fill: ['M6.2 11.3a.75.75 0 1 1 0 1.5a.75.75 0 1 1 0-1.5z', 'M17.8 11.3a.75.75 0 1 1 0 1.5a.75.75 0 1 1 0-1.5z',
+             'M6.9 15.3a.75.75 0 1 1 0 1.5a.75.75 0 1 1 0-1.5z', 'M17.1 15.3a.75.75 0 1 1 0 1.5a.75.75 0 1 1 0-1.5z'] },
+    'Bank': { set: 'urban', d: [
+      'M3 9.5L12 4l9 5.5z', 'M4.5 11.5h15', 'M6 11.5v6.5', 'M10 11.5v6.5', 'M14 11.5v6.5', 'M18 11.5v6.5', 'M4 19.5h16', 'M3 21h18'],
+      fill: ['M12 6.6a1.2 1.2 0 1 1 0 2.4a1.2 1.2 0 1 1 0-2.4z'] },
+    'Guildhall': { set: 'urban', d: [
+      'M5 20v-9h14v9', 'M3.5 11L12 5.5l8.5 5.5', 'M12 5.5v-3', 'M12 2.5h4.2l-1.2 1.3 1.2 1.3H12', 'M10.5 20v-3a1.5 1.5 0 0 1 3 0v3', 'M3 20h18'] },
+    'Workshop': { set: 'urban', d: [
+      'M3.5 12h12c-.4 1.9-1.9 3-4 3.3V18h2.5v2.5H7V18h2.5v-2.7C6.3 15 4.3 13.9 3.5 12z', 'M14.5 9.5l5-5', 'M17.3 2.6l4.1 4.1-1.4 1.4-4.1-4.1z'] },
+    'Warehouse': { set: 'urban', d: [
+      'M3 20.5v-7h8v7z', 'M13 20.5v-7h8v7z', 'M8 13.5v-7h8v7', 'M3 13.5l8 7', 'M13 13.5l8 7', 'M8 6.5l8 7'] },
+    'Dock / Wharf': { set: 'urban', d: [
+      'M2 11.5h20', 'M5 11.5v6', 'M11 11.5v6', 'M17 11.5v6', 'M14 11.5V9a1.5 1.5 0 0 1 3 0v2.5',
+      'M2 20.5c1.7-1 3.3-1 5 0s3.3 1 5 0 3.3-1 5 0 3.3 1 5 0'] },
+    'Gate': { set: 'urban', d: [
+      'M3 21V6h4v4h10V6h4v15', 'M3 6V4.2h1.5V6', 'M5.5 6V4.2H7V6', 'M17 6V4.2h1.5V6', 'M19.5 6V4.2H21V6',
+      'M9 21v-5a3 3 0 0 1 6 0v5', 'M11 15.3V21', 'M13 15.3V21', 'M2 21h20'] },
+    'Palace / Hall': { set: 'urban', d: [
+      'M7 12a5 5 0 0 1 10 0', 'M12 7V5', 'M5 12h14v8H5z', 'M8.5 14v6', 'M12 14v6', 'M15.5 14v6', 'M3 20h18'],
+      fill: ['M12 3.2a1 1 0 1 1 0 2a1 1 0 1 1 0-2z'] },
+    'Residence': { set: 'urban', d: [
+      'M7 21V9l5-5 5 5v12', 'M15 6.8V4.5h1.6v4', 'M9.6 11h1.2', 'M13.2 11h1.2', 'M9.6 14.5h1.2', 'M13.2 14.5h1.2', 'M11 21v-3.2h2V21', 'M4 21h16'] },
+    'School / Library': { set: 'urban', d: [
+      'M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z', 'M12 6.5v13',
+      'M6 8.7c1.6-.1 3 .2 4 .7', 'M6 11.7c1.6-.1 3 .2 4 .7', 'M18 8.7c-1.6-.1-3 .2-4 .7', 'M18 11.7c-1.6-.1-3 .2-4 .7'] },
+    'Watch Post': { set: 'urban', d: [
+      'M8 21l1-11h6l1 11', 'M6.5 10h11', 'M7.5 10L12 4.8 16.5 10', 'M10 14.5h4', 'M2.8 5.5l2.2 1', 'M21.2 5.5l-2.2 1', 'M5 21h14'],
+      fill: ['M12 6.9a1.1 1.1 0 1 1 0 2.2a1.1 1.1 0 1 1 0-2.2z'] },
 
     // Shared
     'Wonder': { set: 'shared', d: [
@@ -1137,7 +1178,7 @@
   var Icons = window.SayariiTrackerIcons;
   var Pop = window.SayariiTrackerPopup;
   var esc = Pop.esc;
-  var VERSION = '4.0.0';
+  var VERSION = '4.1.0';
   var DEFAULT_GIDS = { maps: 1, sessions: 2, encounters: 3, landmarks: 4 };
   // Where the point of a pin sits inside its drawing (fractions of its width and height).
   var PIN_TIP = { x: 0.4565, y: 0.954 };
@@ -1571,7 +1612,7 @@
 
     D.landmarks.filter(onThisMap).forEach(function (l) {
       self.addMarker('landmark', l, Icons.landmarkBadge(l.type, { status: l.status, size: BADGE_SIZE }),
-        { x: 0.5, y: 0.5 }, l.name || l.type);
+        { x: 0.5, y: 0.5 }, (l.name || l.type) + (l.subtype ? ' (' + l.subtype + ')' : ''));
     });
     // Earlier sessions first, so the latest pins sit on top.
     this.groups = this.cur.groups = [];
@@ -1775,7 +1816,7 @@
   Tracker.prototype.showLandmark = function (l) {
     var h = '<div class="sct-lm-head">' + Icons.landmarkBadge(l.type, { status: l.status, size: 44 }) + '<h2>' + esc(l.name || l.landmarkid || 'Landmark') + '</h2></div>';
     if (l._draft) h = '<span class="sct-draftnote">Draft: not published</span>' + h;
-    var meta = [l.type, l.status && l.status !== 'Active' ? l.status : ''].filter(Boolean);
+    var meta = [l.type + (l.subtype ? ' \u00b7 ' + l.subtype : ''), l.status && l.status !== 'Active' ? l.status : ''].filter(Boolean);
     if (meta.length) h += '<div class="sct-chips">' + meta.map(function (c) { return '<span class="sct-chip">' + esc(c) + '</span>'; }).join('') + '</div>';
     h += figure(l.imageurl, '');
     h += '<div class="sct-desc">' + Pop.richText(l.description) + '</div>';
@@ -1948,9 +1989,9 @@
   // ---- Landmark ----
   Tracker.prototype.openLandmarkForm = function (item, editIndex) {
     var editing = editIndex != null, self = this;
-    var groups = { desert: [], jungle: [], shared: [] };
+    var groups = { desert: [], jungle: [], urban: [], shared: [] };
     Object.keys(Icons.GLYPHS).forEach(function (t) { groups[Icons.GLYPHS[t].set].push(t); });
-    var typeSel = '<select name="type">' + ['desert', 'jungle', 'shared'].map(function (g) {
+    var typeSel = '<select name="type">' + ['desert', 'jungle', 'urban', 'shared'].map(function (g) {
       return '<optgroup label="' + g.charAt(0).toUpperCase() + g.slice(1) + '">' + opts(groups[g], item.type) + '</optgroup>';
     }).join('') + '</select>';
     var others = this.mapList().filter(function (m) { return mapKey(m) !== mapKey(item); });
@@ -1958,7 +1999,8 @@
     var h = '<p class="sct-kicker">' + (editing ? 'Edit landmark in brief' : 'Add landmark to brief') + ' \u00b7 ' + esc(this.mapLabel(item.mapid)) + ' \u00b7 X ' + item.x + ', Y ' + item.y + '</p>';
     h += '<h2>' + (editing ? esc(item.name || 'Landmark') : 'New landmark') + '</h2>';
     h += field('Name idea', input('name', item.name, ' placeholder="Sayarii name first, English in parentheses"'), true);
-    h += '<div class="sct-row">' + field('Type', typeSel) + field('Status', '<select name="status">' + opts(STATUSES, item.status || 'Active') + '</select>') + '</div>';
+    h += '<div class="sct-row">' + field('Type', typeSel) + field('Subtype (optional)', input('subtype', item.subtype, ' placeholder="e.g. Fletcher, Blacksmith"')) + '</div>';
+    h += field('Status', '<select name="status">' + opts(STATUSES, item.status || 'Active') + '</select>');
     if (others.length) {
       h += '<div class="sct-f sct-f-wide"><span>Opens maps</span><div class="sct-checks">' + others.map(function (m) {
         return check('open_' + mapKey(m), opens.indexOf(mapKey(m)) >= 0, m.tablabel || m.mapid);
@@ -2053,7 +2095,7 @@
       b.landmarks.forEach(function (l) {
         L.push('- ' + (l.name ? 'Name idea: ' + l.name : 'Unnamed landmark'));
         L.push('  Map ID: ' + l.mapid + ' (' + self.mapLabel(l.mapid) + ') | X ' + l.x + ' | Y ' + l.y);
-        L.push('  Type: ' + l.type + ' | Status: ' + (l.status || 'Active'));
+        L.push('  Type: ' + l.type + (l.subtype ? ' | Subtype: ' + l.subtype : '') + ' | Status: ' + (l.status || 'Active'));
         if (l.opens) L.push('  Opens maps: ' + l.opens);
         if (l.first) L.push('  First visited: session ' + l.first);
         if (l.site) L.push('  Site page link: ' + l.site);
@@ -2123,7 +2165,7 @@
           if (keys.length === 1) b.session.n = keys[0];
         } else {
           var open = this.mapList().filter(function (mm) { return f['open_' + mapKey(mm)]; }).map(function (mm) { return mm.mapid; }).join(', ');
-          var lmk = { mapid: base.mapid, x: base.x, y: base.y, name: f.name, type: f.type, status: f.status, opens: open,
+          var lmk = { mapid: base.mapid, x: base.x, y: base.y, name: f.name, type: f.type, subtype: f.subtype, status: f.status, opens: open,
             first: f.first, site: f.site, notes: f.notes, img: f.img, prompt: f.prompt };
           if (m[2] === 'new') b.landmarks.push(lmk); else b.landmarks[+m[2]] = lmk;
         }
@@ -2159,7 +2201,7 @@
             at.session = self.nextSession(); at.stop = self.nextStop(at.session);
             self.openStopForm(at, null);
           } else {
-            var set = (v.row.iconset || '').toLowerCase() === 'jungle' ? 'jungle' : 'desert';
+            var set = { jungle: 'jungle', urban: 'urban' }[(v.row.iconset || '').toLowerCase()] || 'desert';
             at.type = Object.keys(Icons.GLYPHS).filter(function (t) { return Icons.GLYPHS[t].set === set; })[0];
             at.status = 'Active';
             self.openLandmarkForm(at, null);
