@@ -4,5 +4,5 @@ a line break.</p>",,,,,yes
 12/1/2026 10:00:00,11,1,demo,980,1560,Ford on the river,Travel,Mounted,<p>Crossing.</p>,,,,,yes
 12/1/2026 10:00:00,11,2,demo,1450,1460,Ambush,Combat,River boat,<p>Raiders on the bank.</p>,,,,,yes
 12/1/2026 10:00:00,12,1,demo,1960,1210,Arrival at Bachal,Discovery,Sand-ship,"<p>The resin market at <b>dawn</b>. <a href=""https://www.sayarii.world"">A link</a>.</p><script>alert(1)</script><img src=x onerror=""alert(2)""><p onclick=""alert(3)"">Clean paragraph.</p><a href=""javascript:alert(4)"">bad link</a>",Owari Moyoba,bachal,sample-map.svg,The resin market at dawn,yes
-12/1/2026 10:00:00,12,2,demo,2180,1080,The Book of Bones,Social,On foot,<p>Names of the lost.</p>,,bachal,,,yes
+12/1/2026 10:00:00,12,2,demo,2020,1170,The Book of Bones,Social,On foot,<p>Names of the lost.</p>,,bachal,,,yes
 12/1/2026 10:00:00,13,1,demo,2250,700,Unpublished stop,,,<p>Hidden.</p>,,,,,no

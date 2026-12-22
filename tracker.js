@@ -1104,9 +1104,11 @@
      data-map="world"                    which map to open first (default: Order 1 in the Maps tab)
      data-src="…"                        a plain map with no sheet (stage 1 behaviour)
 
-   Stage 3: pop-ups. One map (the first by Order); published encounters are numbered pins and
-   published landmarks are badges. A tap or click opens the stop, its session or the landmark.
-   Route, tabs and editor mode come in later stages. */
+     data-list="false"                   hide the session list
+
+   Stage 4: route and session list. One map (the first by Order). Published stops are numbered pins
+   joined by a dashed route; a session's stops collapse into one pin when they would crowd together.
+   Landmarks are badges. A tap opens the stop, session or landmark. Tabs and editor mode come later. */
 (function () {
   'use strict';
 
@@ -1114,14 +1116,38 @@
   var Icons = window.SayariiTrackerIcons;
   var Pop = window.SayariiTrackerPopup;
   var esc = Pop.esc;
-  var VERSION = '0.3.0';
+  var VERSION = '0.4.0';
   var DEFAULT_GIDS = { maps: 1, sessions: 2, encounters: 3, landmarks: 4 };
   // Where the point of a pin sits inside its drawing (fractions of its width and height).
   var PIN_TIP = { x: 0.4565, y: 0.954 };
   var PIN_SIZE = 30, BADGE_SIZE = 34;
+  // A session's stops collapse into one pin when they would sit closer than this on screen.
+  var CLUSTER_PX = 56;
+  var COLORS = Icons.COLORS;
+  // Route dash pattern by the travel mode of the stop the segment leads to.
+  var DASHES = {
+    'on foot': [6, 6], 'mounted': [12, 5, 2, 5], 'sand-ship': [16, 8], 'sea ship': [16, 8],
+    'river boat': [16, 8], 'cadence airship': [2, 7], 'portal': [1, 10]
+  };
+  var DEFAULT_DASH = [10, 7];
 
   var CSS = [
-    '.sct-tracker{position:relative}',
+    '.sct-tracker{position:relative;display:flex;flex-direction:column;gap:12px}',
+    '.sct-tracker.sct-wide{flex-direction:row;align-items:stretch}',
+    '.sct-tracker>.sct-root{flex:1 1 auto;min-width:0}',
+    '.sct-list-panel{background:#F4E8CC;color:#2B2118;border-radius:8px;overflow-y:auto;max-height:360px;font-size:15px;line-height:1.4;box-shadow:inset 0 0 0 1px rgba(43,33,24,.12)}',
+    '.sct-wide .sct-list-panel{flex:0 0 290px;max-height:none}',
+    '.sct-list-panel h3{margin:0;padding:12px 14px 8px;font-size:17px;color:inherit;position:sticky;top:0;background:#F4E8CC;z-index:1;border-bottom:1px solid rgba(43,33,24,.12)}',
+    '.sct-ses{border-bottom:1px solid rgba(43,33,24,.1)}',
+    '.sct-ses-head{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;padding:10px 14px;cursor:pointer;color:inherit;font:inherit}',
+    '.sct-ses-head:hover,.sct-ses.sct-open .sct-ses-head{background:rgba(43,33,24,.06)}',
+    '.sct-dot{flex:none;width:12px;height:12px;border-radius:50%;margin-top:4px;box-shadow:0 0 0 2px #F4E8CC,0 0 0 3px rgba(43,33,24,.25)}',
+    '.sct-ses-t{display:block;font-weight:700}',
+    '.sct-ses-m{display:block;font:12px/1.4 system-ui,sans-serif;color:#6E6152;margin-top:2px}',
+    '.sct-ses-body{display:none;padding:0 14px 10px 36px}',
+    '.sct-ses.sct-open .sct-ses-body{display:block}',
+    '.sct-ses-body button{display:block;background:none;border:0;padding:3px 0;color:#8E2A17;text-decoration:underline;font:inherit;font-size:14px;cursor:pointer;text-align:left}',
+    '.sct-ses-body .sct-ov{font-weight:700;margin-bottom:2px}',
     '.sct-tracker .sct-markers{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}',
     '.sct-mk{position:absolute;left:0;top:0;line-height:0;will-change:transform;pointer-events:auto;cursor:pointer;outline:none}',
     '.sct-mk svg{display:block;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.25));transition:transform .12s;transform-origin:50% 95%}',
@@ -1204,6 +1230,10 @@
     this.mapEl = document.createElement('div');
     el.appendChild(this.mapEl);
     this.markers = [];
+    // Side-by-side list when the tracker is wide enough, list underneath when it is not.
+    var self = this, wide = function () { el.classList.toggle('sct-wide', el.clientWidth >= 820); };
+    wide();
+    if (window.ResizeObserver) new ResizeObserver(wide).observe(el); else window.addEventListener('resize', wide);
 
     var urls = this.sources();
     if (urls) this.loadSheet(urls);
@@ -1239,6 +1269,7 @@
       self.notice(self.failed ? 'Could not read: ' + self.failed.join(', ') + '. Check the sheet is published to the web.' : '');
       self.prepare();
       self.buildMap(self.pickMap());
+      if (self.el.dataset.list !== 'false') self.buildList();
     });
   };
 
@@ -1287,7 +1318,7 @@
     this.map.view.appendChild(this.layer);
     this.map.view.addEventListener('pointerup', function (e) { self.tapEnd(e); });
     if (this.notEl) this.mapEl.appendChild(this.notEl);
-    this.map.afterDraw = function () { self.position(); };
+    this.map.afterDraw = function (ctx) { self.drawRoute(ctx); self.position(); };
     if (row) this.buildMarkers(row);
   };
 
@@ -1309,11 +1340,27 @@
         { x: 0.5, y: 0.5 }, l.name || l.type);
     });
     // Earlier sessions first, so the latest pins sit on top.
+    this.groups = [];
+    var bySession = {};
     D.encounters.filter(onThisMap).forEach(function (e) {
-      var latest = num(e.session) === self.latest;
-      var label = e.session + (e.stop ? '.' + e.stop : '');
-      self.addMarker('stop', e, Icons.sessionPin(label, { state: latest ? 'latest' : 'past', size: PIN_SIZE }),
+      var n = num(e.session), state = n === self.latest ? 'latest' : 'past';
+      var label = self.stopsOf(n).length > 1 ? e.session + (e.stop ? '.' + e.stop : '') : String(e.session);
+      var m = self.addMarker('stop', e, Icons.sessionPin(label, { state: state, size: PIN_SIZE }),
         PIN_TIP, 'Session ' + label + (e.title ? ': ' + e.title : ''));
+      if (!bySession[n]) { bySession[n] = { n: n, state: state, members: [] }; self.groups.push(bySession[n]); }
+      bySession[n].members.push(m);
+    });
+    // One collapsed pin per session with two or more stops here, shown only when they crowd.
+    this.groups.forEach(function (g) {
+      if (g.members.length < 2) return;
+      var b = self.baseSize(), sx = 0, sy = 0;
+      g.members.forEach(function (m) { sx += num(m.row.x); sy += num(m.row.y); });
+      g.row = { session: g.n, x: sx / g.members.length, y: sy / g.members.length };
+      g.cluster = self.addMarker('cluster', g.row,
+        Icons.sessionPin(String(g.n), { state: g.state, size: PIN_SIZE, count: g.members.length }),
+        { x: 0.4545, y: 0.954 }, 'Session ' + g.n + ', ' + g.members.length + ' stops');
+      g.cluster.group = g;
+      g.cluster.el.style.display = 'none';
     });
     this.position();
   };
@@ -1336,6 +1383,7 @@
     });
     this.layer.appendChild(el);
     this.markers.push(m);
+    return m;
   };
 
   Tracker.prototype.tapEnd = function (e) {
@@ -1348,6 +1396,7 @@
 
   Tracker.prototype.openMarker = function (m) {
     if (m.kind === 'landmark') this.showLandmark(m.row);
+    else if (m.kind === 'cluster') this.zoomTo(m.group.members.map(function (x) { return x.row; }));
     else this.showStop(this.data.encounters.indexOf(m.row));
   };
 
@@ -1478,16 +1527,122 @@
     if (!map || !map.ready || !this.layer) return;
     var b = this.baseSize();
     if (!(b.w > 0 && b.h > 0)) return;
-    var vw = this.mapEl.clientWidth, vh = this.mapEl.clientHeight;
-    for (var i = 0; i < this.markers.length; i++) {
+    var vw = this.mapEl.clientWidth, vh = this.mapEl.clientHeight, i, j;
+    // Decide which sessions are collapsed at this zoom: any two of their stops too close together.
+    (this.groups || []).forEach(function (g) {
+      if (!g.cluster) return;
+      var pts = g.members.map(function (m) { return map.toScreen(num(m.row.x) / b.w, num(m.row.y) / b.h); });
+      g.collapsed = false;
+      for (i = 0; i < pts.length && !g.collapsed; i++)
+        for (j = i + 1; j < pts.length; j++)
+          if (Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) < CLUSTER_PX) { g.collapsed = true; break; }
+      g.members.forEach(function (m) { m.hidden = g.collapsed; });
+      g.cluster.hidden = !g.collapsed;
+    });
+    for (i = 0; i < this.markers.length; i++) {
       var m = this.markers[i];
-      if (!m.w) { m.w = m.el.offsetWidth; m.h = m.el.offsetHeight; }
+      if (m.hidden) { m.el.style.display = 'none'; continue; }
       var p = map.toScreen(num(m.row.x) / b.w, num(m.row.y) / b.h);
+      if (!m.w) { m.el.style.display = ''; m.w = m.el.offsetWidth; m.h = m.el.offsetHeight; }
       var x = p.x - m.anchor.x * m.w, y = p.y - m.anchor.y * m.h;
       var off = x > vw + 50 || y > vh + 50 || x + m.w < -50 || y + m.h < -50;
       m.el.style.display = off ? 'none' : '';
       if (!off) m.el.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
     }
+  };
+
+  // ---------- Route ----------
+
+  // The dashed route through every stop on this map, in order. A segment takes the colour of the
+  // session it leads into (crimson for the latest) and a dash pattern from that stop's travel mode.
+  // Segments between stops on different maps are left out here (tabs come in stage 5).
+  Tracker.prototype.drawRoute = function (ctx) {
+    var map = this.map, b = this.baseSize();
+    if (!this.data || !this.mapRow || !(b.w > 0)) return;
+    var id = this.mapRow.mapid.toLowerCase(), self = this;
+    var E = this.data.encounters.filter(function (e) { return isFinite(num(e.x)) && isFinite(num(e.y)); });
+    if (E.length < 2) return;
+    function pt(e) { return map.toScreen(num(e.x) / b.w, num(e.y) / b.h); }
+    function here(e) { return e && (e.mapid || '').toLowerCase() === id; }
+    function handle(p, dx, dy, seg) {
+      var len = Math.hypot(dx, dy), max = seg / 3, k = len > max && len > 0 ? max / len : 1;
+      return { x: p.x + dx * k, y: p.y + dy * k };
+    }
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (var i = 1; i < E.length; i++) {
+      var a = E[i - 1], c = E[i];
+      if (!here(a) || !here(c)) continue;
+      var p1 = pt(a), p2 = pt(c);
+      var p0 = here(E[i - 2]) ? pt(E[i - 2]) : p1, p3 = here(E[i + 1]) ? pt(E[i + 1]) : p2;
+      // Smooth curve through the stops (Catmull-Rom as a Bezier).
+      // Handles are capped at a third of the segment, so a short leg after a long one doesn't hook.
+      var seg = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      var c1 = handle(p1, (p2.x - p0.x) / 6, (p2.y - p0.y) / 6, seg), c2 = handle(p2, -(p3.x - p1.x) / 6, -(p3.y - p1.y) / 6, seg);
+      var latest = num(c.session) === self.latest;
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, p2.x, p2.y);
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(244,232,204,.6)'; ctx.lineWidth = 6.5; ctx.stroke();
+      ctx.setLineDash(DASHES[(c.travelmode || '').toLowerCase()] || DEFAULT_DASH);
+      ctx.strokeStyle = latest ? COLORS.latest : COLORS.past; ctx.lineWidth = latest ? 3.4 : 3; ctx.stroke();
+    }
+    ctx.restore();
+  };
+
+  // Zoom to fit a set of rows (a session's stops), leaving room around them.
+  Tracker.prototype.zoomTo = function (rows) {
+    var map = this.map, b = this.baseSize();
+    if (!map || !map.ready || !rows.length) return;
+    var xs = rows.map(function (r) { return num(r.x) / b.w; }), ys = rows.map(function (r) { return num(r.y) / b.h; });
+    var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+    var vw = this.mapEl.clientWidth, vh = this.mapEl.clientHeight, fit = map.fitScale();
+    var spanW = (x1 - x0) * map.nw, spanH = (y1 - y0) * map.nh;
+    var scale = Math.min(spanW > 0 ? vw * 0.55 / spanW : Infinity, spanH > 0 ? vh * 0.55 / spanH : Infinity);
+    var zoom = isFinite(scale) ? scale / fit : Math.max(map.current().zoom, 3);
+    map.setView({ zoom: zoom, px: (x0 + x1) / 2, py: (y0 + y1) / 2 }, true);
+  };
+
+  // ---------- Session list ----------
+
+  Tracker.prototype.buildList = function () {
+    var self = this, panel = document.createElement('div');
+    panel.className = 'sct-list-panel';
+    var nums = this.sessionNumbers().slice().reverse(), h = '<h3>Sessions</h3>';
+    nums.forEach(function (n) {
+      var srow = self.sessionRow(n) || {}, stops = self.stopsOf(n);
+      var color = n === self.latest ? COLORS.latest : COLORS.past;
+      var meta = [srow.dateplayed ? Pop.fmtDate(srow.dateplayed) : '', stops.length ? stops.length + (stops.length === 1 ? ' stop' : ' stops') : ''].filter(Boolean).join(' \u00b7 ');
+      h += '<div class="sct-ses" data-n="' + esc(n) + '"><button type="button" class="sct-ses-head" aria-expanded="false">' +
+        '<span class="sct-dot" style="background:' + color + '"></span><span><span class="sct-ses-t">' + esc(n) + '. ' + esc(srow.title || 'Session ' + n) + '</span>' +
+        (meta ? '<span class="sct-ses-m">' + esc(meta) + '</span>' : '') + '</span></button><div class="sct-ses-body">' +
+        '<button type="button" class="sct-ov" data-act="session" data-arg="' + esc(n) + '">Session overview</button>' +
+        stops.map(function (e) {
+          return '<button type="button" data-act="stop" data-arg="' + self.data.encounters.indexOf(e) + '">' +
+            esc(e.session + (e.stop ? '.' + e.stop : '')) + ' ' + esc(e.title || 'Untitled stop') + '</button>';
+        }).join('') + '</div></div>';
+    });
+    panel.innerHTML = h;
+    panel.addEventListener('click', function (e) {
+      var act = e.target.closest('[data-act]');
+      if (act) {
+        if (act.getAttribute('data-act') === 'stop') self.showStop(+act.getAttribute('data-arg'), true);
+        else self.showSession(act.getAttribute('data-arg'));
+        return;
+      }
+      var head = e.target.closest('.sct-ses-head');
+      if (!head) return;
+      var item = head.parentNode, open = !item.classList.contains('sct-open');
+      item.classList.toggle('sct-open', open);
+      head.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        var here = self.stopsOf(item.getAttribute('data-n')).filter(function (s) {
+          return self.mapRow && (s.mapid || '').toLowerCase() === self.mapRow.mapid.toLowerCase();
+        });
+        if (here.length) self.zoomTo(here);
+      }
+    });
+    this.listEl = panel;
+    this.el.appendChild(panel);
   };
 
   Tracker.prototype.notice = function (text) {
