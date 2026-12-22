@@ -12,8 +12,8 @@ All content comes from a Google Sheet, entered through Google Forms. Updating th
 | 2. Data and markers | Reads the published sheet; session pins and landmark icons | Done |
 | 3. Pop-ups | Encounter, session and landmark pop-ups (HTML allowed), Previous/Next stop | Done |
 | 4. Route and expansion | Dashed route line, multi-stop pins that open out, session list | Done |
-| 5. Map tabs | Detail maps, "Open map" buttons, cross-map route links, legend | Next |
-| 6. Editor mode | Click to place, with prefilled Google Forms | |
+| 5. Map tabs | Detail maps, "Open map" buttons, cross-map route links, legend | Done |
+| 6. Editor mode | Click to place, with prefilled Google Forms | Next |
 
 ## Files
 
@@ -49,6 +49,8 @@ Optional settings on the `div`:
 | `data-gids` | Tab numbers if they change, e.g. `maps:1, sessions:2, encounters:3, landmarks:4` |
 | `data-zoom`, `data-center` | Starting view, as in the map viewer |
 | `data-list="false"` | Hide the session list |
+
+Every row of the Maps tab becomes a map tab (a tab bar appears once there are two), in Order. A map with a Parent map gets a Back button; a landmark's Opens maps gives its pop-up an Open map button per map; where the route moves between maps, a "Continues on" / "From" link switches tabs. Each map has a Key showing the session colours, the travel modes and the landmark types on it.
 
 Only rows with Publish = yes appear. The route's dash pattern follows each stop's travel mode (on foot, mounted, ship, airship, portal), and a session's stops collapse into one pin when they would crowd together at the current zoom. Columns are matched by name, so their order and any extra columns (such as a form's Timestamp) don't matter. X and Y are pixels on the full-size image; the Maps tab's width and height let markers line up on the phone image too.
 

@@ -15,9 +15,10 @@
 
      data-list="false"                   hide the session list
 
-   Stage 4: route and session list. One map (the first by Order). Published stops are numbered pins
-   joined by a dashed route; a session's stops collapse into one pin when they would crowd together.
-   Landmarks are badges. A tap opens the stop, session or landmark. Tabs and editor mode come later. */
+   Stage 5: map tabs. Every row of the Maps tab is a tab (two or more show a tab bar); each keeps its
+   own zoom. Published stops are numbered pins joined by a dashed route, collapsing per session when
+   crowded; where the route moves to another map a "Continues on" / "From" link switches tabs.
+   Landmarks are badges whose pop-ups can open detail maps. Each map has a Key. Editor mode comes later. */
 (function () {
   'use strict';
 
@@ -25,7 +26,7 @@
   var Icons = window.SayariiTrackerIcons;
   var Pop = window.SayariiTrackerPopup;
   var esc = Pop.esc;
-  var VERSION = '0.4.0';
+  var VERSION = '0.5.0';
   var DEFAULT_GIDS = { maps: 1, sessions: 2, encounters: 3, landmarks: 4 };
   // Where the point of a pin sits inside its drawing (fractions of its width and height).
   var PIN_TIP = { x: 0.4565, y: 0.954 };
@@ -43,7 +44,26 @@
   var CSS = [
     '.sct-tracker{position:relative;display:flex;flex-direction:column;gap:12px}',
     '.sct-tracker.sct-wide{flex-direction:row;align-items:stretch}',
-    '.sct-tracker>.sct-root{flex:1 1 auto;min-width:0}',
+    '.sct-main{position:relative;flex:1 1 auto;min-width:0;display:flex;flex-direction:column}',
+    '.sct-main>.sct-root{width:100%!important}',
+    '.sct-tabs{display:flex;gap:4px;padding:0 8px;position:relative;z-index:1;margin-bottom:-1px;overflow-x:auto;scrollbar-width:none}',
+    '.sct-tabs::-webkit-scrollbar{display:none}',
+    '.sct-tabs:empty{display:none}',
+    '.sct-tab{flex:none;white-space:nowrap;border:0;background:#E3D0A8;color:#2B2118;font:600 14px/1.2 system-ui,sans-serif;padding:9px 16px 8px;border-radius:8px 8px 0 0;cursor:pointer;box-shadow:inset 0 -1px 0 rgba(43,33,24,.15)}',
+    '.sct-tab:hover{background:#EAD9B6}',
+    '.sct-tab.sct-on{background:#1d1a16;color:#F4E8CC;box-shadow:none}',
+    '.sct-main.sct-has-tabs>.sct-root{border-top-left-radius:0}',
+    '.sct-routelink{display:inline-flex;align-items:center;gap:6px;font:700 12px system-ui,sans-serif;color:#F4E8CC;background:#2B2118;border:2px solid #F4E8CC;border-radius:14px;padding:4px 10px 4px 8px;box-shadow:0 1px 3px rgba(0,0,0,.35);white-space:nowrap}',
+    '.sct-mk-link:hover .sct-routelink,.sct-mk-link:focus-visible .sct-routelink{background:#4A3B2C}',
+    '.sct-onmap{position:absolute;z-index:2;border:0;border-radius:6px;background:rgba(255,250,240,.92);color:#2b2118;font:600 13px system-ui,sans-serif;padding:8px 12px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.35)}',
+    '.sct-onmap:hover{background:#fff}',
+    '.sct-back{left:10px;top:10px}',
+    '.sct-keybtn{left:10px;bottom:10px}',
+    '.sct-key{position:absolute;left:10px;bottom:52px;z-index:2;background:rgba(244,232,204,.97);color:#2B2118;border-radius:8px;padding:10px 12px;font:13px/1.3 system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35);max-height:calc(100% - 70px);overflow-y:auto;min-width:180px}',
+    '.sct-key h4{margin:0 0 6px;font:700 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:#7A6A58}',
+    '.sct-key h4+div{margin-bottom:8px}',
+    '.sct-key-row{display:flex;align-items:center;gap:8px;margin:3px 0}',
+    '.sct-key-row svg{flex:none}',
     '.sct-list-panel{background:#F4E8CC;color:#2B2118;border-radius:8px;overflow-y:auto;max-height:360px;font-size:15px;line-height:1.4;box-shadow:inset 0 0 0 1px rgba(43,33,24,.12)}',
     '.sct-wide .sct-list-panel{flex:0 0 290px;max-height:none}',
     '.sct-list-panel h3{margin:0;padding:12px 14px 8px;font-size:17px;color:inherit;position:sticky;top:0;background:#F4E8CC;z-index:1;border-bottom:1px solid rgba(43,33,24,.12)}',
@@ -63,7 +83,7 @@
     '.sct-mk-landmark svg{transform-origin:50% 50%}',
     '.sct-mk:hover svg,.sct-mk:focus-visible svg,.sct-mk.sct-active svg{transform:scale(1.18)}',
     '.sct-mk:focus-visible svg{filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 3px #2B2118)}',
-    '.sct-notice{position:absolute;left:10px;bottom:10px;max-width:70%;background:rgba(29,26,22,.88);color:#fff6e4;font:13px/1.4 system-ui,sans-serif;padding:8px 10px;border-radius:6px;z-index:3}'
+    '.sct-notice{position:absolute;left:10px;top:52px;max-width:70%;background:rgba(29,26,22,.88);color:#fff6e4;font:13px/1.4 system-ui,sans-serif;padding:8px 10px;border-radius:6px;z-index:3}'
   ].join('');
 
   function injectCSS() {
@@ -136,8 +156,14 @@
     this.id = d.tracker || el.id || 'tracker';
     el.classList.add('sct-tracker');
     el.innerHTML = '';
-    this.mapEl = document.createElement('div');
-    el.appendChild(this.mapEl);
+    this.main = document.createElement('div');
+    this.main.className = 'sct-main';
+    this.tabsEl = document.createElement('div');
+    this.tabsEl.className = 'sct-tabs';
+    this.tabsEl.setAttribute('role', 'tablist');
+    this.main.appendChild(this.tabsEl);
+    el.appendChild(this.main);
+    this.views = {};
     this.markers = [];
     // Side-by-side list when the tracker is wide enough, list underneath when it is not.
     var self = this, wide = function () { el.classList.toggle('sct-wide', el.clientWidth >= 820); };
@@ -178,6 +204,7 @@
       self.notice(self.failed ? 'Could not read: ' + self.failed.join(', ') + '. Check the sheet is published to the web.' : '');
       self.prepare();
       self.buildMap(self.pickMap());
+      self.renderTabs();
       if (self.el.dataset.list !== 'false') self.buildList();
     });
   };
@@ -196,20 +223,75 @@
     var maps = this.data.maps.filter(function (m) { return m.mapid; });
     if (!maps.length) return null;
     var want = (this.el.dataset.map || '').toLowerCase();
-    if (want) for (var i = 0; i < maps.length; i++) if (maps[i].mapid.toLowerCase() === want) return maps[i];
-    return maps.slice().sort(function (a, b) { return (num(a.order) || 999) - (num(b.order) || 999); })[0];
+    if (want && this.mapById(want)) return this.mapById(want);
+    return this.mapList()[0];
+  };
+
+  Tracker.prototype.mapList = function () {
+    return this.data.maps.filter(function (m) { return m.mapid; })
+      .sort(function (a, b) { return (num(a.order) || 999) - (num(b.order) || 999); });
+  };
+  Tracker.prototype.mapById = function (id) {
+    id = String(id || '').trim().toLowerCase();
+    var maps = this.data ? this.data.maps : [];
+    for (var i = 0; i < maps.length; i++) if ((maps[i].mapid || '').toLowerCase() === id) return maps[i];
+    return null;
+  };
+  Tracker.prototype.mapLabel = function (id) {
+    var r = this.mapById(id);
+    return r ? (r.tablabel || r.mapid) : id;
+  };
+  function mapKey(o) { return String(o && o.mapid || '').trim().toLowerCase(); }
+
+  // Make a built map the active one (the tracker's functions work on the active map).
+  Tracker.prototype.use = function (v) {
+    this.cur = v; this.mapEl = v.mapEl; this.mapRow = v.row; this.map = v.map;
+    this.layer = v.layer; this.markers = v.markers; this.groups = v.groups;
+  };
+
+  // Show another map tab, building it the first time. focus: rows to zoom to once it is shown.
+  Tracker.prototype.switchMap = function (id, focus) {
+    var row = this.mapById(id);
+    if (!row) return false;
+    var key = mapKey(row), v = this.views[key];
+    if (this.cur && this.cur !== v) this.cur.mapEl.style.display = 'none';
+    if (v) { v.mapEl.style.display = ''; this.use(v); v.map.resize(); }
+    else v = this.buildMap(row);
+    this.renderTabs();
+    if (focus && focus.length) {
+      if (v.map.ready && v.map.placed) this.zoomTo(focus); else v.focus = focus;
+    } else if (v.map.ready && v.map.placed) v.map.render();
+    return true;
+  };
+
+  Tracker.prototype.renderTabs = function () {
+    var self = this, maps = this.data ? this.mapList() : [];
+    this.tabsEl.innerHTML = '';
+    this.main.classList.toggle('sct-has-tabs', maps.length > 1);
+    if (maps.length < 2) return;
+    maps.forEach(function (r) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sct-tab' + (self.mapRow && mapKey(r) === mapKey(self.mapRow) ? ' sct-on' : '');
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', b.className.indexOf('sct-on') > 0 ? 'true' : 'false');
+      b.textContent = r.tablabel || r.mapid;
+      b.addEventListener('click', function () { self.switchMap(r.mapid); });
+      self.tabsEl.appendChild(b);
+    });
   };
 
   Tracker.prototype.buildMap = function (row) {
-    var self = this, d = this.el.dataset, m = this.mapEl.dataset;
+    var self = this, d = this.el.dataset, mapEl = document.createElement('div'), m = mapEl.dataset;
     // Page settings first, then the Maps row (which wins for the image and grid).
     ['src', 'srcMobile', 'height', 'width', 'maxZoom', 'maxZoomTouch', 'zoom', 'center',
       'grid', 'gridShow', 'gridInset', 'gridOffset', 'setup', 'alt'].forEach(function (k) {
       if (d[k] !== undefined) m[k] = d[k];
     });
     if (!m.height) m.height = '640px';
-    this.mapRow = row;
     if (row) {
+      // The page's data-src is only a fallback for the first map; other maps use their own rows.
+      if (this.cur) { delete m.src; delete m.srcMobile; delete m.zoom; delete m.center; }
       if (row.imageurl) m.src = row.imageurl;
       if (row.mobileimageurl) m.srcMobile = row.mobileimageurl;
       var g = (row.gridsize || '').trim();
@@ -219,16 +301,85 @@
       if (row.gridoffset) m.gridOffset = row.gridoffset;
       m.alt = row.tablabel || row.mapid;
     }
-    if (!m.src && row) this.notice('The Maps tab has no Image URL for "' + row.mapid + '".');
-    this.map = new Engine.MapEngine(this.mapEl);
-    this.layer = document.createElement('div');
-    this.layer.className = 'sct-markers';
+    this.main.appendChild(mapEl);
+    var v = { row: row, mapEl: mapEl, markers: [], groups: [] };
+    this.views[row ? mapKey(row) : '_'] = v;
+    v.map = new Engine.MapEngine(mapEl);
+    v.layer = document.createElement('div');
+    v.layer.className = 'sct-markers';
     // Inside the map's own view, so a drag or wheel that starts on a marker still moves the map.
-    this.map.view.appendChild(this.layer);
-    this.map.view.addEventListener('pointerup', function (e) { self.tapEnd(e); });
-    if (this.notEl) this.mapEl.appendChild(this.notEl);
-    this.map.afterDraw = function (ctx) { self.drawRoute(ctx); self.position(); };
-    if (row) this.buildMarkers(row);
+    v.map.view.appendChild(v.layer);
+    v.map.view.addEventListener('pointerup', function (e) { self.tapEnd(e); });
+    this.use(v);
+    if (this.notEl) mapEl.appendChild(this.notEl);
+    if (!m.src && row) this.notice('The Maps tab has no Image URL for "' + row.mapid + '".');
+    v.map.afterDraw = function (ctx) {
+      if (self.cur !== v) return;
+      self.drawRoute(ctx);
+      self.position();
+      if (v.focus) { var f = v.focus; v.focus = null; self.zoomTo(f); }
+    };
+    if (row) { this.buildMarkers(row); this.mapButtons(v); }
+    return v;
+  };
+
+  // Buttons on the map: "Back to [parent map]" and the Key.
+  Tracker.prototype.mapButtons = function (v) {
+    var self = this, row = v.row;
+    function button(cls, text, fn) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'sct-onmap ' + cls; b.textContent = text;
+      b.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+      b.addEventListener('click', function (e) { e.stopPropagation(); fn(); });
+      v.mapEl.appendChild(b);
+      return b;
+    }
+    if (row.parentmap && this.mapById(row.parentmap)) {
+      button('sct-back', '\u25c0 ' + this.mapLabel(row.parentmap), function () { self.switchMap(row.parentmap); });
+    }
+    var key = this.keyPanel(v);
+    if (key) {
+      var btn = button('sct-keybtn', 'Key', function () {
+        var open = key.style.display === 'none';
+        key.style.display = open ? '' : 'none';
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      btn.setAttribute('aria-expanded', 'false');
+      key.style.display = 'none';
+      v.mapEl.appendChild(key);
+    }
+  };
+
+  // The Key: session colours, the route's travel modes and the landmark types on this map.
+  Tracker.prototype.keyPanel = function (v) {
+    var id = mapKey(v.row), D = this.data, h = '', seen = {};
+    var stops = D.encounters.filter(function (e) { return mapKey(e) === id; });
+    var lms = D.landmarks.filter(function (l) { return mapKey(l) === id; });
+    if (!stops.length && !lms.length) return null;
+    function row(svg, text) { return '<div class="sct-key-row">' + svg + '<span>' + esc(text) + '</span></div>'; }
+    if (stops.length) {
+      h += '<h4>Sessions</h4><div>' + row(Icons.sessionPin('', { state: 'latest', size: 16 }), 'Latest session') +
+        row(Icons.sessionPin('', { state: 'past', size: 16 }), 'Earlier sessions') + '</div>';
+      var modes = [];
+      stops.forEach(function (e) { var t = (e.travelmode || '').trim(); if (t && !seen['m' + t.toLowerCase()]) { seen['m' + t.toLowerCase()] = 1; modes.push(t); } });
+      if (modes.length) {
+        h += '<h4>Route</h4><div>' + modes.map(function (t) {
+          var dash = (DASHES[t.toLowerCase()] || DEFAULT_DASH).join(' ');
+          return row('<svg width="34" height="10" viewBox="0 0 34 10"><path d="M2 5H32" stroke="' + COLORS.past + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + dash + '" fill="none"/></svg>', t);
+        }).join('') + '</div>';
+      }
+    }
+    if (lms.length) {
+      var types = [];
+      lms.forEach(function (l) { var t = l.type || ''; if (t && !seen['t' + t]) { seen['t' + t] = 1; types.push(t); } });
+      h += '<h4>Places</h4><div>' + types.map(function (t) { return row(Icons.landmarkBadge(t, { size: 22 }), t); }).join('') + '</div>';
+    }
+    var panel = document.createElement('div');
+    panel.className = 'sct-key';
+    panel.innerHTML = h;
+    panel.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    panel.addEventListener('wheel', function (e) { e.stopPropagation(); });
+    return panel;
   };
 
   // Image size the X and Y columns are measured on: the Maps tab's width and height,
@@ -241,7 +392,7 @@
   Tracker.prototype.buildMarkers = function (row) {
     var self = this, id = row.mapid.toLowerCase(), D = this.data;
     this.layer.innerHTML = '';
-    this.markers = [];
+    this.markers = this.cur.markers = [];
     function onThisMap(o) { return (o.mapid || '').toLowerCase() === id && isFinite(num(o.x)) && isFinite(num(o.y)); }
 
     D.landmarks.filter(onThisMap).forEach(function (l) {
@@ -249,7 +400,7 @@
         { x: 0.5, y: 0.5 }, l.name || l.type);
     });
     // Earlier sessions first, so the latest pins sit on top.
-    this.groups = [];
+    this.groups = this.cur.groups = [];
     var bySession = {};
     D.encounters.filter(onThisMap).forEach(function (e) {
       var n = num(e.session), state = n === self.latest ? 'latest' : 'past';
@@ -271,7 +422,24 @@
       g.cluster.group = g;
       g.cluster.el.style.display = 'none';
     });
+    // Where the route crosses to another map: a link at the last stop here, and at the first stop
+    // on the other side.
+    var E = D.encounters;
+    for (var i = 1; i < E.length; i++) {
+      var a = E[i - 1], c = E[i];
+      if (mapKey(a) === mapKey(c) || !this.mapById(c.mapid) || !this.mapById(a.mapid)) continue;
+      if (mapKey(a) === id && onThisMap(a)) this.addLink(a, 'to', c, 'Continues on ' + this.mapLabel(c.mapid));
+      if (mapKey(c) === id && onThisMap(c)) this.addLink(c, 'from', a, 'From ' + this.mapLabel(a.mapid));
+    }
     this.position();
+  };
+
+  Tracker.prototype.addLink = function (at, dir, target, text) {
+    var m = this.addMarker('link', at, Icons.routeLink(esc(text), dir), { x: 0, y: 0 }, text);
+    // Hidden while its stop is folded into a collapsed session pin.
+    for (var i = 0; i < this.markers.length; i++) if (this.markers[i].kind === 'stop' && this.markers[i].row === at) m.stop = this.markers[i];
+    m.dx = 12; m.dy = 6;
+    m.target = target;
   };
 
   Tracker.prototype.addMarker = function (kind, row, svg, anchor, label) {
@@ -306,6 +474,7 @@
   Tracker.prototype.openMarker = function (m) {
     if (m.kind === 'landmark') this.showLandmark(m.row);
     else if (m.kind === 'cluster') this.zoomTo(m.group.members.map(function (x) { return x.row; }));
+    else if (m.kind === 'link') this.switchMap(m.target.mapid, [m.target]);
     else this.showStop(this.data.encounters.indexOf(m.row));
   };
 
@@ -340,6 +509,7 @@
       if (name === 'stop') self.showStop(+arg, true);
       else if (name === 'session') self.showSession(arg);
       else if (name === 'landmark') { var l = self.landmarkRow(arg); if (l) self.showLandmark(l); }
+      else if (name === 'map') { Pop.close(); self.switchMap(arg); }
     };
     if (Pop.isOpen()) Pop.show(content);
     else Pop.open(content, act, function () { self.highlight(null); });
@@ -352,8 +522,9 @@
 
   // Centre the map on a row (keeping the zoom) when it is on this map.
   Tracker.prototype.goTo = function (row) {
-    if (!this.map || !this.map.ready || !this.mapRow) return;
-    if ((row.mapid || '').toLowerCase() !== this.mapRow.mapid.toLowerCase()) return;
+    if (!this.mapRow) return;
+    if (mapKey(row) !== mapKey(this.mapRow)) { this.switchMap(row.mapid, [row]); return; }
+    if (!this.map || !this.map.ready) return;
     var b = this.baseSize();
     this.map.setView({ zoom: this.map.current().zoom, px: num(row.x) / b.w, py: num(row.y) / b.h }, true);
   };
@@ -426,7 +597,11 @@
     if (fv && isFinite(num(fv))) h += '<p class="sct-meta">First visited in <button type="button" class="sct-link" data-act="session" data-arg="' + esc(num(fv)) + '">Session ' + esc(num(fv)) + '</button></p>';
     var site = Pop.safeURL(l.sitepagelink);
     if (site) h += '<p><a href="' + esc(site) + '" target="_blank" rel="noopener">Read more about ' + esc(l.name || 'this place') + '</a></p>';
-    this.popup({ body: h, foot: '' });
+    var self = this, foot = (l.opensmaps || '').split(/[,;]/).map(function (x) { return x.trim(); })
+      .filter(function (x) { return x && self.mapById(x); })
+      .map(function (x) { return '<button type="button" class="sct-pbtn" data-act="map" data-arg="' + esc(x) + '">Open map: ' + esc(self.mapLabel(x)) + ' \u25b6</button>'; }).join('');
+    if (foot) foot = '<span></span><span style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end">' + foot + '</span>';
+    this.popup({ body: h, foot: foot });
     this.highlight(l);
   };
 
@@ -450,10 +625,13 @@
     });
     for (i = 0; i < this.markers.length; i++) {
       var m = this.markers[i];
+      if (m.stop) m.hidden = !!m.stop.hidden;
       if (m.hidden) { m.el.style.display = 'none'; continue; }
       var p = map.toScreen(num(m.row.x) / b.w, num(m.row.y) / b.h);
       if (!m.w) { m.el.style.display = ''; m.w = m.el.offsetWidth; m.h = m.el.offsetHeight; }
-      var x = p.x - m.anchor.x * m.w, y = p.y - m.anchor.y * m.h;
+      var x = p.x - m.anchor.x * m.w + (m.dx || 0), y = p.y - m.anchor.y * m.h + (m.dy || 0);
+      // A route link that would run off the right edge sits to the left of its stop instead.
+      if (m.kind === 'link' && x + m.w > vw - 8) x = Math.max(8, p.x - m.w - (m.dx || 0));
       var off = x > vw + 50 || y > vh + 50 || x + m.w < -50 || y + m.h < -50;
       m.el.style.display = off ? 'none' : '';
       if (!off) m.el.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
@@ -548,6 +726,10 @@
           return self.mapRow && (s.mapid || '').toLowerCase() === self.mapRow.mapid.toLowerCase();
         });
         if (here.length) self.zoomTo(here);
+        else {
+          var all = self.stopsOf(item.getAttribute('data-n'));
+          if (all.length) self.switchMap(all[0].mapid, all.filter(function (s) { return mapKey(s) === mapKey(all[0]); }));
+        }
       }
     });
     this.listEl = panel;
@@ -558,7 +740,7 @@
     if (!this.notEl) {
       this.notEl = document.createElement('div');
       this.notEl.className = 'sct-notice';
-      this.mapEl.appendChild(this.notEl);
+      (this.mapEl || this.main).appendChild(this.notEl);
     }
     this.notEl.textContent = text;
     this.notEl.style.display = text ? '' : 'none';

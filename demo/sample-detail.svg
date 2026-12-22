@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1400" viewBox="0 0 2000 1400">
+<rect width="2000" height="1400" fill="#4F6E45"/>
+<g fill="#3E5A36"><circle cx="200" cy="200" r="160"/><circle cx="1750" cy="260" r="200"/><circle cx="320" cy="1150" r="220"/><circle cx="1650" cy="1150" r="180"/></g>
+<path d="M0 900 C400 860 700 980 1000 940 S1600 880 2000 960" fill="none" stroke="#5E8A9C" stroke-width="70"/>
+<circle cx="1000" cy="560" r="230" fill="#C9B99A" stroke="#8A7A66" stroke-width="10"/>
+<ellipse cx="1000" cy="560" rx="380" ry="90" fill="none" stroke="#8A7A66" stroke-width="12" transform="rotate(-12 1000 560)"/>
+<text x="1000" y="120" text-anchor="middle" font-family="Georgia,serif" font-size="64" fill="#F4E8CC">Sample Detail Map (demo only)</text>
+</svg>

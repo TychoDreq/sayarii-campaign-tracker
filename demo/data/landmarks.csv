@@ -5,3 +5,6 @@ oldwell,Old Well,Camp / Oasis,Abandoned,demo,700,1150,<p>Dry for a decade.</p>,,
 fort,Burned Fort,City,Destroyed,demo,1000,450,<p>Ash and stone.</p>,,,,,yes
 storm,Sandstorm country,Danger,Unknown,demo,500,600,<p>Rumours only.</p>,,,,,yes
 draft,Draft landmark,Wonder,Active,demo,1600,300,<p>Not yet.</p>,,,,,no
+campus,Sample: the research campus,Facility,Active,demo,2350,900,<p>A pre-Fall research campus under the jungle.</p>,12,,campus,,yes
+door,Sample: the sealed door,Wonder,Active,campus,1300,600,<p>A door with a working lock.</p>,12,,,,yes
+tree,Sample: great tree,Great Tree,Active,campus,450,700,<p>A canopy platform.</p>,,,,,yes
