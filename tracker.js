@@ -1274,7 +1274,8 @@
   }
 
   function published(o) { return /^(yes|y|true|x|1)$/i.test(o.publish || ''); }
-  function num(v) { var n = parseFloat(String(v || '').replace(/,/g, '')); return isFinite(n) ? n : NaN; }
+  // A number from a cell (commas allowed). Zero is a real value (Session 0), so only blank means none.
+  function num(v) { var n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return isFinite(n) ? n : NaN; }
 
   function fetchCSV(url) {
     return fetch(url, { cache: 'no-store' }).then(function (r) {
@@ -1581,18 +1582,8 @@
       if (!bySession[n]) { bySession[n] = { n: n, state: state, members: [] }; self.groups.push(bySession[n]); }
       bySession[n].members.push(m);
     });
-    // One collapsed pin per session with two or more stops here, shown only when they crowd.
-    this.groups.forEach(function (g) {
-      if (g.members.length < 2) return;
-      var b = self.baseSize(), sx = 0, sy = 0;
-      g.members.forEach(function (m) { sx += num(m.row.x); sy += num(m.row.y); });
-      g.row = { session: g.n, x: sx / g.members.length, y: sy / g.members.length };
-      g.cluster = self.addMarker('cluster', g.row,
-        Icons.sessionPin(String(g.n), { state: g.state, size: PIN_SIZE, count: g.members.length }),
-        { x: 0.4545, y: 0.954 }, 'Session ' + g.n + ', ' + g.members.length + ' stops');
-      g.cluster.group = g;
-      g.cluster.el.style.display = 'none';
-    });
+    // Group pins for crowded stops are made as needed while drawing (see clusterSessions).
+    this.groups.forEach(function (g) { g.pool = []; });
     // Brief items (editor mode): faded markers with a dashed outline; click to edit.
     if (this.admin && this.brief) {
       this.brief.landmarks.forEach(function (l, i) {
@@ -1661,7 +1652,7 @@
 
   Tracker.prototype.openMarker = function (m) {
     if (m.kind === 'landmark') this.showLandmark(m.row);
-    else if (m.kind === 'cluster') this.zoomTo(m.group.members.map(function (x) { return x.row; }));
+    else if (m.kind === 'cluster') this.zoomTo(m.rows || [], true);
     else if (m.kind === 'link') this.switchMap(m.target.mapid, [m.target]);
     else if (m.kind === 'briefstop') this.openStopForm(this.brief.stops[m.index], m.index);
     else if (m.kind === 'brieflm') this.openLandmarkForm(this.brief.landmarks[m.index], m.index);
@@ -1805,17 +1796,7 @@
     var b = this.baseSize();
     if (!(b.w > 0 && b.h > 0)) return;
     var vw = this.mapEl.clientWidth, vh = this.mapEl.clientHeight, i, j;
-    // Decide which sessions are collapsed at this zoom: any two of their stops too close together.
-    (this.groups || []).forEach(function (g) {
-      if (!g.cluster) return;
-      var pts = g.members.map(function (m) { return map.toScreen(num(m.row.x) / b.w, num(m.row.y) / b.h); });
-      g.collapsed = false;
-      for (i = 0; i < pts.length && !g.collapsed; i++)
-        for (j = i + 1; j < pts.length; j++)
-          if (Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) < CLUSTER_PX) { g.collapsed = true; break; }
-      g.members.forEach(function (m) { m.hidden = g.collapsed; });
-      g.cluster.hidden = !g.collapsed;
-    });
+    this.clusterSessions(b);
     for (i = 0; i < this.markers.length; i++) {
       var m = this.markers[i];
       if (m.stop) m.hidden = !!m.stop.hidden;
@@ -2134,8 +2115,10 @@
           var stop = { mapid: base.mapid, x: base.x, y: base.y, session: f.session || base.session, stop: f.stop || base.stop,
             type: f.type, travel: f.travel, landmark: f.landmark, npcs: f.npcs, notes: f.notes, img: f.img, prompt: f.prompt };
           if (m[2] === 'new') b.stops.push(stop); else b.stops[+m[2]] = stop;
-          // The first stop of a new session starts the session details.
-          if (!b.session.n) b.session.n = stop.session;
+          // Session details follow the stops: when every stop in the brief is in one session, use it.
+          var ns = {}; b.stops.forEach(function (x) { ns[String(x.session).trim()] = 1; });
+          var keys = Object.keys(ns);
+          if (keys.length === 1) b.session.n = keys[0];
         } else {
           var open = this.mapList().filter(function (mm) { return f['open_' + mapKey(mm)]; }).map(function (mm) { return mm.mapid; }).join(', ');
           var lmk = { mapid: base.mapid, x: base.x, y: base.y, name: f.name, type: f.type, status: f.status, opens: open,
@@ -2209,6 +2192,53 @@
     else fallback();
   }
 
+  // Within each session, stops that would sit closer than CLUSTER_PX on screen join one group pin
+  // (session number + a count). Groups split as the map zooms in; clicking one zooms to its stops.
+  Tracker.prototype.clusterSessions = function (b) {
+    var self = this, map = this.map;
+    (this.groups || []).forEach(function (g) {
+      if (g.members.length < 2) return;
+      var pts = g.members.map(function (m) { return map.toScreen(num(m.row.x) / b.w, num(m.row.y) / b.h); });
+      var taken = [], clusters = [], i, j;
+      for (i = 0; i < pts.length; i++) {
+        if (taken[i]) continue;
+        var c = [i]; taken[i] = true;
+        // Grow the group from any member, so a chain of close stops stays together.
+        for (var k = 0; k < c.length; k++) {
+          for (j = 0; j < pts.length; j++) {
+            if (taken[j]) continue;
+            if (Math.hypot(pts[c[k]].x - pts[j].x, pts[c[k]].y - pts[j].y) < CLUSTER_PX) { c.push(j); taken[j] = true; }
+          }
+        }
+        clusters.push(c);
+      }
+      g.members.forEach(function (m) { m.hidden = false; });
+      var used = 0;
+      clusters.forEach(function (c) {
+        if (c.length < 2) return;
+        var sx = 0, sy = 0, rows = [];
+        c.forEach(function (idx) { var m = g.members[idx]; m.hidden = true; sx += num(m.row.x); sy += num(m.row.y); rows.push(m.row); });
+        var pin = g.pool[used];
+        if (!pin) {
+          pin = self.addMarker('cluster', { session: g.n, x: 0, y: 0 }, '', { x: 0.4545, y: 0.954 }, '');
+          pin.group = g; g.pool.push(pin);
+        }
+        used++;
+        pin.row.x = sx / c.length; pin.row.y = sy / c.length;
+        pin.rows = rows;
+        if (pin.count !== c.length) {
+          pin.count = c.length;
+          pin.el.innerHTML = Icons.sessionPin(String(g.n), { state: g.state, size: PIN_SIZE, count: c.length });
+          var label = 'Session ' + g.n + ', ' + c.length + ' stops';
+          pin.el.setAttribute('aria-label', label); pin.el.title = label;
+          pin.w = 0;
+        }
+        pin.hidden = false;
+      });
+      for (i = used; i < g.pool.length; i++) g.pool[i].hidden = true;
+    });
+  };
+
   // ---------- Route ----------
 
   // The dashed route through every stop on this map, in order. A segment takes the colour of the
@@ -2248,7 +2278,8 @@
   };
 
   // Zoom to fit a set of rows (a session's stops), leaving room around them.
-  Tracker.prototype.zoomTo = function (rows) {
+  // grow: always zoom in at least a step (for group pins, so each click splits the group further).
+  Tracker.prototype.zoomTo = function (rows, grow) {
     var map = this.map, b = this.baseSize();
     if (!map || !map.ready || !rows.length) return;
     var xs = rows.map(function (r) { return num(r.x) / b.w; }), ys = rows.map(function (r) { return num(r.y) / b.h; });
@@ -2257,6 +2288,7 @@
     var spanW = (x1 - x0) * map.nw, spanH = (y1 - y0) * map.nh;
     var scale = Math.min(spanW > 0 ? vw * 0.55 / spanW : Infinity, spanH > 0 ? vh * 0.55 / spanH : Infinity);
     var zoom = isFinite(scale) ? scale / fit : Math.max(map.current().zoom, 3);
+    if (grow) zoom = Math.max(zoom, map.current().zoom * 1.8);
     map.setView({ zoom: zoom, px: (x0 + x1) / 2, py: (y0 + y1) / 2 }, true);
   };
 
