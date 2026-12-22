@@ -1014,7 +1014,7 @@
   }
 
   // ---------- The window ----------
-  var back, box, body, foot, isOpen = false, pushed = false, onAct = null, onClose = null;
+  var back, box, body, foot, isOpen = false, pushed = false, skipPop = 0, onAct = null, onClose = null;
 
   function build() {
     injectCSS();
@@ -1037,6 +1037,8 @@
       if (e.key === 'Escape') { e.stopPropagation(); close(); }
     }, true);
     window.addEventListener('popstate', function () {
+      // Our own history.back() from close() arrives later; it must not close a newer pop-up.
+      if (skipPop > 0) { skipPop--; return; }
       if (isOpen && pushed) { pushed = false; close(true); }
     });
     swipe();
@@ -1090,7 +1092,7 @@
     back.classList.remove('sct-open');
     document.body.classList.remove('sct-pop-lock');
     if (back.parentNode) back.parentNode.removeChild(back);
-    if (pushed && fromHistory !== true) { pushed = false; try { history.back(); } catch (e) { /* ignore */ } }
+    if (pushed && fromHistory !== true) { pushed = false; skipPop++; try { history.back(); } catch (e) { skipPop--; } }
     if (onClose) onClose();
   }
 
@@ -1114,11 +1116,15 @@
      data-src="…"                        a plain map with no sheet (stage 1 behaviour)
 
      data-list="false"                   hide the session list
+     data-campaign="kusahaulika"         show one campaign: its sessions and stops, plus maps and
+                                         landmarks whose Campaign is that ID or blank (shared)
 
    Editor mode: on when the page also holds (normally in an HTML block only administrators can see)
      <div class="sayarii-tracker-admin" hidden data-tracker="campaign"></div>
    Every map then shows the setup bar (for Start zoom / Start center), a click on the map shows its
-   Map ID, X and Y with a Copy button, and markers show their X and Y on hover.
+   Map ID, X and Y with Copy and + Stop / + Landmark, markers show their X and Y on hover, and
+   unpublished rows show as faded drafts. Stops, landmarks and session details collect into a
+   brief to paste into a chat with Claude, who writes the rows into the sheet.
 
    Stage 5: map tabs. Every row of the Maps tab is a tab (two or more show a tab bar); each opens at its
    home view: its Start zoom / Start center, or the whole map. Published stops are numbered pins joined by a dashed route, collapsing per session when
@@ -1131,7 +1137,7 @@
   var Icons = window.SayariiTrackerIcons;
   var Pop = window.SayariiTrackerPopup;
   var esc = Pop.esc;
-  var VERSION = '0.6.0';
+  var VERSION = '2.0.0';
   var DEFAULT_GIDS = { maps: 1, sessions: 2, encounters: 3, landmarks: 4 };
   // Where the point of a pin sits inside its drawing (fractions of its width and height).
   var PIN_TIP = { x: 0.4565, y: 0.954 };
@@ -1171,6 +1177,22 @@
     '.sct-key-row svg{flex:none}',
     '.sct-admin .sct-keybtn{bottom:auto;top:10px;left:auto;right:56px}',
     '.sct-admin .sct-key{bottom:auto;top:52px;left:auto;right:56px}',
+    '.sct-mk.sct-draft svg,.sct-mk.sct-brief svg{opacity:.55}',
+    '.sct-mk.sct-brief{outline:2px dashed rgba(200,54,31,.9);outline-offset:2px;border-radius:50%}',
+    '.sct-draftnote{display:inline-block;font:700 11px system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;background:#C8361F;color:#fff;border-radius:4px;padding:2px 8px;margin:0 0 8px}',
+    '.sct-edbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;background:#2B2118;color:#F4E8CC;font:13px/1.3 system-ui,sans-serif;padding:8px 10px;border-radius:8px;margin-bottom:8px}',
+    '.sct-edbar span{flex:1 1 auto;color:#d8c9a8}',
+    '.sct-edbar button{border:0;border-radius:5px;background:#4A3B2C;color:#F4E8CC;font:600 13px system-ui,sans-serif;padding:6px 12px;cursor:pointer}',
+    '.sct-edbar .sct-ed-main{background:#f3d9a4;color:#2B2118}',
+    '.sct-pick-box .sct-pick-add{background:#C8361F;color:#fff}',
+    '.sct-form .sct-f{display:block;margin:0 0 10px;flex:1 1 0;min-width:0}',
+    '.sct-form .sct-f>span{display:block;font:600 12px system-ui,sans-serif;color:#5C4E40;margin:0 0 4px}',
+    '.sct-form input:not([type=checkbox]),.sct-form select,.sct-form textarea{width:100%;box-sizing:border-box;font:15px/1.4 system-ui,sans-serif;color:#2B2118;background:#fffaf0;border:1px solid rgba(43,33,24,.3);border-radius:6px;padding:7px 9px}',
+    '.sct-form textarea{resize:vertical}',
+    '.sct-form .sct-row{display:flex;gap:12px;flex-wrap:wrap}',
+    '.sct-check{display:flex;align-items:center;gap:6px;font:14px system-ui,sans-serif;margin:2px 14px 6px 0}',
+    '.sct-checks{display:flex;flex-wrap:wrap}',
+    '.sct-pop .sct-brief-text{width:100%;box-sizing:border-box;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace!important;background:#fffaf0;border:1px solid rgba(43,33,24,.3);border-radius:6px;padding:8px;margin-top:8px}',
     '.sct-pick{position:absolute;left:0;top:0;z-index:3;pointer-events:none}',
     '.sct-pick-dot{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;border:2px solid #fff;background:#C8361F;box-shadow:0 0 0 1px #2B2118}',
     '.sct-pick-box{position:absolute;left:12px;top:-16px;pointer-events:auto;background:rgba(29,26,22,.93);color:#fff6e4;font:13px/1.4 system-ui,sans-serif;padding:8px 10px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.4);display:flex;align-items:center;gap:10px}',
@@ -1325,11 +1347,21 @@
     Promise.all(names.map(function (n) {
       return urls[n] ? fetchCSV(urls[n]).catch(function (e) { self.failed = (self.failed || []).concat(n); console.warn('Sayarii Campaign Tracker:', e); return []; }) : Promise.resolve([]);
     })).then(function (res) {
-      self.data = { maps: res[0], sessions: res[1].filter(published), encounters: res[2].filter(published), landmarks: res[3].filter(published) };
+      // Campaign: sessions and stops must name it; maps and landmarks may name it or be blank (shared).
+      var camp = self.campaign = (self.el.dataset.campaign || '').trim().toLowerCase();
+      function inCamp(shared) {
+        return function (o) { var c = (o.campaign || '').trim().toLowerCase(); return !camp || c === camp || (shared && !c); };
+      }
+      // Published rows for visitors; in editor mode unpublished rows come too, marked as drafts.
+      function keep(o) { o._draft = !published(o); return !o._draft || !!self.admin; }
+      self.data = { maps: res[0].filter(inCamp(true)), sessions: res[1].filter(inCamp(false)).filter(keep),
+        encounters: res[2].filter(inCamp(false)).filter(keep), landmarks: res[3].filter(inCamp(true)).filter(keep) };
       self.notice(self.failed ? 'Could not read: ' + self.failed.join(', ') + '. Check the sheet is published to the web.' : '');
       self.prepare();
+      if (self.admin) self.briefLoad();
       self.buildMap(self.pickMap());
       self.renderTabs();
+      if (self.admin) self.renderEdBar();
       if (self.el.dataset.list !== 'false') self.buildList();
     });
   };
@@ -1380,7 +1412,10 @@
     if (!row) return false;
     var key = mapKey(row), v = this.views[key];
     if (this.cur && this.cur !== v) this.cur.mapEl.style.display = 'none';
-    if (v) { v.mapEl.style.display = ''; this.use(v); v.map.resize(); }
+    if (v) {
+      v.mapEl.style.display = ''; this.use(v); v.map.resize();
+      if (v.dirty) { v.dirty = false; this.buildMarkers(v.row); }
+    }
     else v = this.buildMap(row);
     this.renderTabs();
     if (focus && focus.length) {
@@ -1558,6 +1593,19 @@
       g.cluster.group = g;
       g.cluster.el.style.display = 'none';
     });
+    // Brief items (editor mode): faded markers with a dashed outline; click to edit.
+    if (this.admin && this.brief) {
+      this.brief.landmarks.forEach(function (l, i) {
+        if (mapKey(l) !== id) return;
+        var m = self.addMarker('brieflm', l, Icons.landmarkBadge(l.type, { size: BADGE_SIZE }), { x: 0.5, y: 0.5 }, 'Brief: ' + (l.name || l.type));
+        m.el.classList.add('sct-brief'); m.index = i;
+      });
+      this.brief.stops.forEach(function (e, i) {
+        if (mapKey(e) !== id) return;
+        var m = self.addMarker('briefstop', e, Icons.sessionPin(e.session + '.' + e.stop, { state: 'latest', size: PIN_SIZE }), PIN_TIP, 'Brief: stop ' + e.session + '.' + e.stop);
+        m.el.classList.add('sct-brief'); m.el.style.borderRadius = '0'; m.index = i;
+      });
+    }
     // Where the route crosses to another map: a link at the last stop here, and at the first stop
     // on the other side.
     var E = D.encounters;
@@ -1580,7 +1628,8 @@
 
   Tracker.prototype.addMarker = function (kind, row, svg, anchor, label) {
     var self = this, el = document.createElement('div');
-    el.className = 'sct-mk sct-mk-' + kind;
+    el.className = 'sct-mk sct-mk-' + kind + (row && row._draft ? ' sct-draft' : '');
+    if (row && row._draft) label += ' (draft)';
     el.innerHTML = svg;
     el.setAttribute('role', 'button');
     el.setAttribute('tabindex', '0');
@@ -1614,6 +1663,8 @@
     if (m.kind === 'landmark') this.showLandmark(m.row);
     else if (m.kind === 'cluster') this.zoomTo(m.group.members.map(function (x) { return x.row; }));
     else if (m.kind === 'link') this.switchMap(m.target.mapid, [m.target]);
+    else if (m.kind === 'briefstop') this.openStopForm(this.brief.stops[m.index], m.index);
+    else if (m.kind === 'brieflm') this.openLandmarkForm(this.brief.landmarks[m.index], m.index);
     else this.showStop(this.data.encounters.indexOf(m.row));
   };
 
@@ -1684,6 +1735,7 @@
     var E = this.data.encounters, e = E[i];
     if (!e) return;
     var srow = this.sessionRow(e.session), h = '';
+    if (e._draft) h += '<span class="sct-draftnote">Draft: not published</span>';
     h += '<p class="sct-kicker">' + sessionLabel(e.session, srow) + (e.stop ? ' \u00b7 Stop ' + esc(e.stop) : '') + '</p>';
     h += '<h2>' + esc(e.title || 'Untitled stop') + '</h2>';
     var chips = [e.encountertype, e.travelmode].filter(Boolean);
@@ -1706,6 +1758,7 @@
     var srow = this.sessionRow(n) || { session: n }, stops = this.stopsOf(n), self = this, h = '';
     var banner = Pop.safeURL(srow.bannerimageurl);
     if (banner) h += '<img class="sct-banner" src="' + esc(banner) + '" alt="">';
+    if (srow._draft) h += '<span class="sct-draftnote">Draft: not published</span>';
     h += '<p class="sct-kicker">' + sessionLabel(n, srow) + '</p>';
     h += '<h2>' + esc(srow.title || 'Session ' + n) + '</h2>';
     if (srow.characterspresent) h += '<p class="sct-meta"><strong>Characters present:</strong> ' + esc(srow.characterspresent) + '</p>';
@@ -1728,6 +1781,7 @@
 
   Tracker.prototype.showLandmark = function (l) {
     var h = '<div class="sct-lm-head">' + Icons.landmarkBadge(l.type, { status: l.status, size: 44 }) + '<h2>' + esc(l.name || l.landmarkid || 'Landmark') + '</h2></div>';
+    if (l._draft) h = '<span class="sct-draftnote">Draft: not published</span>' + h;
     var meta = [l.type, l.status && l.status !== 'Active' ? l.status : ''].filter(Boolean);
     if (meta.length) h += '<div class="sct-chips">' + meta.map(function (c) { return '<span class="sct-chip">' + esc(c) + '</span>'; }).join('') + '</div>';
     h += figure(l.imageurl, '');
@@ -1800,6 +1854,301 @@
     });
   };
 
+  // ---------- Editor: the brief ----------
+  // In editor mode, entries are sketched on the map and collected into a "brief": a block of text
+  // to paste into a chat with Claude, who writes the finished rows into the sheet (Publish = no).
+  // The brief is kept in this browser until it is cleared.
+
+  var ENC_TYPES = ['Combat', 'Social', 'Discovery', 'Exploration', 'Travel', 'Rest'];
+  var TRAVEL_MODES = ['On foot', 'Mounted', 'Sand-ship', 'Sea ship', 'Cadence airship', 'River boat', 'Portal'];
+  var STATUSES = ['Active', 'Abandoned', 'Destroyed', 'Unknown'];
+
+  Tracker.prototype.briefKey = function () { return 'sct-brief-' + this.id + '-' + (this.campaign || 'all'); };
+  Tracker.prototype.briefLoad = function () {
+    var b = null;
+    try { b = JSON.parse(localStorage.getItem(this.briefKey()) || 'null'); } catch (e) { b = null; }
+    this.brief = b && b.stops ? b : { session: {}, stops: [], landmarks: [] };
+  };
+  Tracker.prototype.briefSave = function () {
+    try { localStorage.setItem(this.briefKey(), JSON.stringify(this.brief)); } catch (e) { /* storage unavailable */ }
+  };
+  Tracker.prototype.briefCount = function () {
+    var b = this.brief, s = b.session && (b.session.n || b.session.notes || b.session.title) ? 1 : 0;
+    return { session: s, stops: b.stops.length, landmarks: b.landmarks.length };
+  };
+
+  // After any change: save, redraw this map's markers (brief items show as faded markers), and
+  // mark the other maps to redraw when they are next shown.
+  Tracker.prototype.briefChanged = function () {
+    this.briefSave();
+    for (var k in this.views) if (this.views[k] !== this.cur) this.views[k].dirty = true;
+    if (this.mapRow) this.buildMarkers(this.mapRow);
+    this.renderEdBar();
+  };
+
+  Tracker.prototype.renderEdBar = function () {
+    var self = this;
+    if (!this.edBar) {
+      this.edBar = document.createElement('div');
+      this.edBar.className = 'sct-edbar';
+      this.main.insertBefore(this.edBar, this.tabsEl);
+      this.edBar.addEventListener('click', function (e) {
+        var a = e.target.closest('[data-ed]');
+        if (!a) return;
+        if (a.getAttribute('data-ed') === 'session') self.openSessionForm();
+        else self.openBrief();
+      });
+    }
+    var c = this.briefCount(), parts = [];
+    if (c.session) parts.push('session details');
+    if (c.stops) parts.push(c.stops + (c.stops === 1 ? ' stop' : ' stops'));
+    if (c.landmarks) parts.push(c.landmarks + (c.landmarks === 1 ? ' landmark' : ' landmarks'));
+    this.edBar.innerHTML = '<strong>Editor mode</strong><span>Brief: ' + (parts.length ? esc(parts.join(', ')) : 'empty \u2014 click the map to add a stop or landmark') + '</span>' +
+      '<button type="button" data-ed="session">Session details</button><button type="button" data-ed="brief" class="sct-ed-main">Brief' + (parts.length ? ' (' + (c.session + c.stops + c.landmarks) + ')' : '') + '</button>';
+  };
+
+  Tracker.prototype.nextSession = function () {
+    if (this.brief.session && isFinite(num(this.brief.session.n))) return num(this.brief.session.n);
+    return isFinite(this.latest) ? this.latest + 1 : 1;
+  };
+  Tracker.prototype.nextStop = function (n) {
+    var max = 0;
+    this.data.encounters.concat(this.brief.stops).forEach(function (e) {
+      if (num(e.session) === num(n) && num(e.stop) > max) max = num(e.stop);
+    });
+    return max + 1;
+  };
+
+  function opts(list, sel, blank) {
+    return (blank ? '<option value="">' + esc(blank) + '</option>' : '') + list.map(function (o) {
+      var v = typeof o === 'string' ? o : o.v, t = typeof o === 'string' ? o : o.t;
+      return '<option value="' + esc(v) + '"' + (String(sel || '') === String(v) ? ' selected' : '') + '>' + esc(t) + '</option>';
+    }).join('');
+  }
+  function field(label, html, wide) { return '<label class="sct-f' + (wide ? ' sct-f-wide' : '') + '"><span>' + esc(label) + '</span>' + html + '</label>'; }
+  function input(name, val, attrs) { return '<input name="' + name + '" value="' + esc(val == null ? '' : val) + '"' + (attrs || '') + '>'; }
+  function area(name, val, rows) { return '<textarea name="' + name + '" rows="' + (rows || 4) + '">' + esc(val || '') + '</textarea>'; }
+  function check(name, on, text) { return '<label class="sct-check"><input type="checkbox" name="' + name + '"' + (on ? ' checked' : '') + '> ' + esc(text) + '</label>'; }
+  function readForm() {
+    var out = {}, els = document.querySelectorAll('.sct-pop-body [name]');
+    for (var i = 0; i < els.length; i++) out[els[i].name] = els[i].type === 'checkbox' ? els[i].checked : els[i].value.trim();
+    return out;
+  }
+
+  Tracker.prototype.edPopup = function (body, foot) {
+    var self = this;
+    Pop.open({ body: '<div class="sct-form">' + body + '</div>', foot: foot }, function (name, arg) { self.edAct(name, arg); }, function () { self.highlight(null); });
+  };
+
+  // ---- Stop ----
+  Tracker.prototype.openStopForm = function (item, editIndex) {
+    var self = this, editing = editIndex != null;
+    var landmarks = this.data.landmarks.map(function (l) { return { v: l.landmarkid, t: (l.name || l.landmarkid) + ' (' + l.landmarkid + ')' }; })
+      .concat(this.brief.landmarks.map(function (l, i) { return { v: 'new:' + i, t: 'New: ' + (l.name || 'landmark ' + (i + 1)) }; }));
+    var h = '<p class="sct-kicker">' + (editing ? 'Edit stop in brief' : 'Add stop to brief') + ' \u00b7 ' + esc(this.mapLabel(item.mapid)) + ' \u00b7 X ' + item.x + ', Y ' + item.y + '</p>';
+    h += '<h2>' + (editing ? 'Stop ' + esc(item.session + '.' + item.stop) : 'New stop') + '</h2>';
+    h += '<div class="sct-row">' + field('Session #', input('session', item.session, ' type="number" min="1" step="1"')) +
+      field('Stop #', input('stop', item.stop, ' type="number" min="1" step="1"')) + '</div>';
+    h += '<div class="sct-row">' + field('Encounter type', '<select name="type">' + opts(ENC_TYPES, item.type, '\u2014') + '</select>') +
+      field('Travel mode', '<select name="travel">' + opts(TRAVEL_MODES, item.travel, '\u2014') + '</select>') + '</div>';
+    h += field('Linked landmark', '<select name="landmark">' + opts(landmarks, item.landmark, 'None') + '</select>', true);
+    h += field('NPCs met', input('npcs', item.npcs), true);
+    h += field('What happened (notes, shorthand is fine)', area('notes', item.notes, 6), true);
+    h += field('Image URL (optional)', input('img', item.img, ' placeholder="/application/files/\u2026"'), true);
+    h += check('prompt', item.prompt, 'Suggest an image prompt');
+    var foot = (editing ? '<button type="button" class="sct-pbtn sct-ghost" data-act="ed-remove" data-arg="stop:' + editIndex + '">Remove</button>' : '<button type="button" class="sct-pbtn sct-ghost" data-act="ed-cancel">Cancel</button>') +
+      '<button type="button" class="sct-pbtn" data-act="ed-save" data-arg="stop:' + (editing ? editIndex : 'new') + '">' + (editing ? 'Save' : 'Add to brief') + '</button>';
+    this.edItem = item;
+    this.edPopup(h, foot);
+  };
+
+  // ---- Landmark ----
+  Tracker.prototype.openLandmarkForm = function (item, editIndex) {
+    var editing = editIndex != null, self = this;
+    var groups = { desert: [], jungle: [], shared: [] };
+    Object.keys(Icons.GLYPHS).forEach(function (t) { groups[Icons.GLYPHS[t].set].push(t); });
+    var typeSel = '<select name="type">' + ['desert', 'jungle', 'shared'].map(function (g) {
+      return '<optgroup label="' + g.charAt(0).toUpperCase() + g.slice(1) + '">' + opts(groups[g], item.type) + '</optgroup>';
+    }).join('') + '</select>';
+    var others = this.mapList().filter(function (m) { return mapKey(m) !== mapKey(item); });
+    var opens = (item.opens || '').split(',').map(function (s) { return s.trim().toLowerCase(); });
+    var h = '<p class="sct-kicker">' + (editing ? 'Edit landmark in brief' : 'Add landmark to brief') + ' \u00b7 ' + esc(this.mapLabel(item.mapid)) + ' \u00b7 X ' + item.x + ', Y ' + item.y + '</p>';
+    h += '<h2>' + (editing ? esc(item.name || 'Landmark') : 'New landmark') + '</h2>';
+    h += field('Name idea', input('name', item.name, ' placeholder="Sayarii name first, English in parentheses"'), true);
+    h += '<div class="sct-row">' + field('Type', typeSel) + field('Status', '<select name="status">' + opts(STATUSES, item.status || 'Active') + '</select>') + '</div>';
+    if (others.length) {
+      h += '<div class="sct-f sct-f-wide"><span>Opens maps</span><div class="sct-checks">' + others.map(function (m) {
+        return check('open_' + mapKey(m), opens.indexOf(mapKey(m)) >= 0, m.tablabel || m.mapid);
+      }).join('') + '</div></div>';
+    }
+    h += '<div class="sct-row">' + field('First visited (session #)', input('first', item.first, ' type="number" min="1" step="1"')) +
+      field('Site page link', input('site', item.site)) + '</div>';
+    h += field('Notes', area('notes', item.notes, 5), true);
+    h += field('Image URL (optional)', input('img', item.img), true);
+    h += check('prompt', item.prompt, 'Suggest an image prompt');
+    var foot = (editing ? '<button type="button" class="sct-pbtn sct-ghost" data-act="ed-remove" data-arg="lm:' + editIndex + '">Remove</button>' : '<button type="button" class="sct-pbtn sct-ghost" data-act="ed-cancel">Cancel</button>') +
+      '<button type="button" class="sct-pbtn" data-act="ed-save" data-arg="lm:' + (editing ? editIndex : 'new') + '">' + (editing ? 'Save' : 'Add to brief') + '</button>';
+    this.edItem = item;
+    this.edPopup(h, foot);
+  };
+
+  // ---- Session ----
+  Tracker.prototype.openSessionForm = function () {
+    var s = this.brief.session || {}, today = new Date();
+    var iso = today.getFullYear() + '-' + ('0' + (today.getMonth() + 1)).slice(-2) + '-' + ('0' + today.getDate()).slice(-2);
+    var h = '<p class="sct-kicker">Session details for the brief' + (this.campaign ? ' \u00b7 ' + esc(this.campaign) : '') + '</p><h2>Session</h2>';
+    h += '<div class="sct-row">' + field('Session #', input('n', s.n || this.nextSession(), ' type="number" min="1" step="1"')) +
+      field('Date played', input('date', s.date || iso, ' type="date"')) + '</div>';
+    h += field('Title idea', input('title', s.title), true);
+    h += field('Characters present', input('chars', s.chars), true);
+    h += field('Session notes', area('notes', s.notes, 7), true);
+    h += '<div class="sct-row">' + field('Overview image URL', input('ov', s.ov)) + field('Banner image URL', input('banner', s.banner)) + '</div>';
+    h += field('Recap page link', input('recap', s.recap), true);
+    h += check('prompt', s.prompt, 'Suggest image prompts (banner and overview)');
+    this.edPopup(h, '<button type="button" class="sct-pbtn sct-ghost" data-act="ed-cancel">Cancel</button><button type="button" class="sct-pbtn" data-act="ed-save" data-arg="session">Save</button>');
+  };
+
+  // ---- The brief ----
+  Tracker.prototype.openBrief = function () {
+    var b = this.brief, self = this, c = this.briefCount(), h = '<p class="sct-kicker">Editor mode</p><h2>Brief</h2>';
+    if (!c.session && !c.stops && !c.landmarks) {
+      h += '<p>The brief is empty. Click the map and choose <b>+ Stop</b> or <b>+ Landmark</b>, and use <b>Session details</b> for the session itself.</p>';
+      this.edPopup(h, '<span></span><button type="button" class="sct-pbtn" data-act="ed-session">Session details</button>');
+      return;
+    }
+    h += '<p class="sct-meta">Copy the brief and paste it into a chat with Claude to write the entries. They go into the sheet as drafts (Publish = no) to check on the map first.</p>';
+    if (b.stops.length || b.landmarks.length) {
+      h += '<ul class="sct-list">' + b.stops.map(function (s, i) {
+        return '<li><button type="button" class="sct-link" data-act="ed-edit" data-arg="stop:' + i + '">Stop ' + esc(s.session + '.' + s.stop) + ' \u00b7 ' + esc(self.mapLabel(s.mapid)) + (s.type ? ' \u00b7 ' + esc(s.type) : '') + '</button></li>';
+      }).join('') + b.landmarks.map(function (l, i) {
+        return '<li><button type="button" class="sct-link" data-act="ed-edit" data-arg="lm:' + i + '">Landmark: ' + esc(l.name || l.type) + ' \u00b7 ' + esc(self.mapLabel(l.mapid)) + '</button></li>';
+      }).join('') + '</ul>';
+    }
+    h += '<textarea class="sct-brief-text" readonly rows="12">' + esc(this.briefText()) + '</textarea>';
+    var foot = '<button type="button" class="sct-pbtn sct-ghost" data-act="ed-clear">Clear brief</button>' +
+      '<span style="display:flex;gap:8px"><button type="button" class="sct-pbtn sct-ghost" data-act="ed-session">Session details</button>' +
+      '<button type="button" class="sct-pbtn" data-act="ed-copy">Copy brief</button></span>';
+    this.edPopup(h, foot);
+  };
+
+  Tracker.prototype.briefText = function () {
+    var b = this.brief, s = b.session || {}, self = this, L = [];
+    function add(k, v) { if (v !== undefined && v !== null && String(v).trim() !== '' && v !== false) L.push(k + ': ' + (v === true ? 'yes' : v)); }
+    function block(k, v) { if (v && String(v).trim()) { L.push(k + ':'); String(v).trim().split('\n').forEach(function (x) { L.push('    ' + x); }); } }
+    L.push('SAYARII CAMPAIGN TRACKER BRIEF');
+    L.push('Campaign: ' + (this.campaign || '(none set on the page)'));
+    L.push('Sheet: Sayarii Campaign Tracker (Sessions, Encounters, Landmarks tabs). Write new rows with Publish = no.');
+    L.push('X and Y are pixels on the full-size map image.');
+    if (s.n || s.title || s.notes) {
+      L.push('', 'SESSION');
+      add('Session #', s.n); add('Date played', s.date); add('Title idea', s.title); add('Characters present', s.chars);
+      add('Overview image URL', s.ov); add('Banner image URL', s.banner); add('Recap page link', s.recap);
+      if (s.prompt) L.push('Image prompts wanted: banner (1920x600) and overview');
+      block('Notes', s.notes);
+    }
+    if (b.stops.length) {
+      L.push('', 'STOPS');
+      b.stops.slice().sort(function (a, c) { return (num(a.session) - num(c.session)) || (num(a.stop) - num(c.stop)); }).forEach(function (e) {
+        L.push('- Stop ' + e.session + '.' + e.stop);
+        L.push('  Map ID: ' + e.mapid + ' (' + self.mapLabel(e.mapid) + ') | X ' + e.x + ' | Y ' + e.y);
+        var t = [e.type ? 'Encounter type: ' + e.type : '', e.travel ? 'Travel mode: ' + e.travel : ''].filter(Boolean).join(' | ');
+        if (t) L.push('  ' + t);
+        if (e.landmark) {
+          var lm = /^new:(\d+)$/.exec(e.landmark), name;
+          if (lm) name = 'the new landmark "' + ((b.landmarks[+lm[1]] || {}).name || 'unnamed') + '" in this brief';
+          else { var r = self.landmarkRow(e.landmark); name = e.landmark + (r && r.name ? ' (' + r.name + ')' : ''); }
+          L.push('  Linked landmark: ' + name);
+        }
+        if (e.npcs) L.push('  NPCs met: ' + e.npcs);
+        if (e.img) L.push('  Image URL: ' + e.img);
+        if (e.prompt) L.push('  Image prompt wanted: yes');
+        if (e.notes) { L.push('  Notes:'); e.notes.split('\n').forEach(function (x) { L.push('    ' + x); }); }
+      });
+    }
+    if (b.landmarks.length) {
+      L.push('', 'NEW LANDMARKS');
+      b.landmarks.forEach(function (l) {
+        L.push('- ' + (l.name ? 'Name idea: ' + l.name : 'Unnamed landmark'));
+        L.push('  Map ID: ' + l.mapid + ' (' + self.mapLabel(l.mapid) + ') | X ' + l.x + ' | Y ' + l.y);
+        L.push('  Type: ' + l.type + ' | Status: ' + (l.status || 'Active'));
+        if (l.opens) L.push('  Opens maps: ' + l.opens);
+        if (l.first) L.push('  First visited: session ' + l.first);
+        if (l.site) L.push('  Site page link: ' + l.site);
+        if (l.img) L.push('  Image URL: ' + l.img);
+        if (l.prompt) L.push('  Image prompt wanted: yes');
+        if (l.notes) { L.push('  Notes:'); l.notes.split('\n').forEach(function (x) { L.push('    ' + x); }); }
+      });
+    }
+    return L.join('\n');
+  };
+
+  Tracker.prototype.edAct = function (name, arg) {
+    var self = this, b = this.brief, f, m;
+    if (name === 'ed-cancel') { Pop.close(); return; }
+    if (name === 'ed-session') { this.openSessionForm(); return; }
+    if (name === 'ed-edit') {
+      m = /^(stop|lm):(\d+)$/.exec(arg || '');
+      if (m && m[1] === 'stop') this.openStopForm(b.stops[+m[2]], +m[2]);
+      else if (m) this.openLandmarkForm(b.landmarks[+m[2]], +m[2]);
+      return;
+    }
+    if (name === 'ed-copy') {
+      var btn = document.querySelector('.sct-pop-foot [data-act="ed-copy"]');
+      copyText(this.briefText(), function () { if (btn) { btn.textContent = 'Copied!'; setTimeout(function () { btn.textContent = 'Copy brief'; }, 1400); } });
+      return;
+    }
+    if (name === 'ed-clear') {
+      var c = document.querySelector('.sct-pop-foot [data-act="ed-clear"]');
+      if (c && !c.getAttribute('data-sure')) { c.setAttribute('data-sure', '1'); c.textContent = 'Click again to clear'; return; }
+      this.brief = { session: {}, stops: [], landmarks: [] };
+      this.briefChanged();
+      Pop.close();
+      return;
+    }
+    if (name === 'ed-remove') {
+      m = /^(stop|lm):(\d+)$/.exec(arg || '');
+      if (!m) return;
+      if (m[1] === 'stop') b.stops.splice(+m[2], 1);
+      else {
+        var gone = +m[2];
+        b.landmarks.splice(gone, 1);
+        // Keep stops' links to new landmarks pointing at the right ones.
+        b.stops.forEach(function (s) {
+          var k = /^new:(\d+)$/.exec(s.landmark || '');
+          if (k) s.landmark = +k[1] === gone ? '' : (+k[1] > gone ? 'new:' + (+k[1] - 1) : s.landmark);
+        });
+      }
+      this.briefChanged();
+      Pop.close();
+      return;
+    }
+    if (name === 'ed-save') {
+      f = readForm();
+      if (arg === 'session') {
+        b.session = { n: f.n, date: f.date, title: f.title, chars: f.chars, notes: f.notes, ov: f.ov, banner: f.banner, recap: f.recap, prompt: f.prompt };
+      } else {
+        m = /^(stop|lm):(new|\d+)$/.exec(arg || '');
+        if (!m) return;
+        var base = this.edItem || {};
+        if (m[1] === 'stop') {
+          var stop = { mapid: base.mapid, x: base.x, y: base.y, session: f.session || base.session, stop: f.stop || base.stop,
+            type: f.type, travel: f.travel, landmark: f.landmark, npcs: f.npcs, notes: f.notes, img: f.img, prompt: f.prompt };
+          if (m[2] === 'new') b.stops.push(stop); else b.stops[+m[2]] = stop;
+          // The first stop of a new session starts the session details.
+          if (!b.session.n) b.session.n = stop.session;
+        } else {
+          var open = this.mapList().filter(function (mm) { return f['open_' + mapKey(mm)]; }).map(function (mm) { return mm.mapid; }).join(', ');
+          var lmk = { mapid: base.mapid, x: base.x, y: base.y, name: f.name, type: f.type, status: f.status, opens: open,
+            first: f.first, site: f.site, notes: f.notes, img: f.img, prompt: f.prompt };
+          if (m[2] === 'new') b.landmarks.push(lmk); else b.landmarks[+m[2]] = lmk;
+        }
+      }
+      this.briefChanged();
+      Pop.close();
+      if (this.cur && this.cur.pickEl) { this.cur.pick = null; this.cur.pickEl.style.display = 'none'; }
+    }
+  };
+
   Tracker.prototype.showPick = function (v, fx, fy) {
     var self = this, b = this.baseSize();
     var X = Math.round(fx * b.w), Y = Math.round(fy * b.h), id = v.row ? v.row.mapid : '';
@@ -1807,7 +2156,9 @@
       v.pickEl = document.createElement('div');
       v.pickEl.className = 'sct-pick';
       v.pickEl.innerHTML = '<div class="sct-pick-dot"></div><div class="sct-pick-box"><span></span>' +
-        '<button type="button" class="sct-pick-copy">Copy X Y</button><button type="button" class="sct-pick-x" aria-label="Close">\u00d7</button></div>';
+        '<button type="button" class="sct-pick-copy">Copy X Y</button>' +
+        (v.row ? '<button type="button" class="sct-pick-add" data-kind="stop">+ Stop</button><button type="button" class="sct-pick-add" data-kind="lm">+ Landmark</button>' : '') +
+        '<button type="button" class="sct-pick-x" aria-label="Close">\u00d7</button></div>';
       var box = v.pickEl.querySelector('.sct-pick-box');
       box.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
       box.addEventListener('wheel', function (e) { e.stopPropagation(); });
@@ -1815,6 +2166,20 @@
       v.pickEl.querySelector('.sct-pick-copy').addEventListener('click', function () {
         var btn = this;
         copyText(v.pick.X + '\t' + v.pick.Y, function () { btn.textContent = 'Copied!'; setTimeout(function () { btn.textContent = 'Copy X Y'; }, 1200); });
+      });
+      Array.prototype.forEach.call(v.pickEl.querySelectorAll('.sct-pick-add'), function (btn) {
+        btn.addEventListener('click', function () {
+          var at = { mapid: v.row.mapid, x: v.pick.X, y: v.pick.Y };
+          if (btn.getAttribute('data-kind') === 'stop') {
+            at.session = self.nextSession(); at.stop = self.nextStop(at.session);
+            self.openStopForm(at, null);
+          } else {
+            var set = (v.row.iconset || '').toLowerCase() === 'jungle' ? 'jungle' : 'desert';
+            at.type = Object.keys(Icons.GLYPHS).filter(function (t) { return Icons.GLYPHS[t].set === set; })[0];
+            at.status = 'Active';
+            self.openLandmarkForm(at, null);
+          }
+        });
       });
       v.map.view.appendChild(v.pickEl);
     }
@@ -1904,7 +2269,7 @@
     nums.forEach(function (n) {
       var srow = self.sessionRow(n) || {}, stops = self.stopsOf(n);
       var color = n === self.latest ? COLORS.latest : COLORS.past;
-      var meta = [srow.dateplayed ? Pop.fmtDate(srow.dateplayed) : '', stops.length ? stops.length + (stops.length === 1 ? ' stop' : ' stops') : ''].filter(Boolean).join(' \u00b7 ');
+      var meta = [srow._draft ? 'Draft' : '', srow.dateplayed ? Pop.fmtDate(srow.dateplayed) : '', stops.length ? stops.length + (stops.length === 1 ? ' stop' : ' stops') : ''].filter(Boolean).join(' \u00b7 ');
       h += '<div class="sct-ses" data-n="' + esc(n) + '"><button type="button" class="sct-ses-head" aria-expanded="false">' +
         '<span class="sct-dot" style="background:' + color + '"></span><span><span class="sct-ses-t">' + esc(n) + '. ' + esc(srow.title || 'Session ' + n) + '</span>' +
         (meta ? '<span class="sct-ses-m">' + esc(meta) + '</span>' : '') + '</span></button><div class="sct-ses-body">' +

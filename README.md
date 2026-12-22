@@ -2,7 +2,7 @@
 
 A map-based record of the Sayarii campaign for [sayarii.world](https://www.sayarii.world). Each session's route and encounters stay on the map, and every stop opens a summary, so players who missed a game can catch up. Landmarks have their own icons, and detail maps open in tabs.
 
-All content comes from a Google Sheet, entered through Google Forms. Updating the tracker needs no code.
+All content comes from a Google Sheet. Entries are sketched on the map in editor mode and written into the sheet with Claude; updating the tracker needs no code.
 
 ## Status
 
@@ -13,7 +13,7 @@ All content comes from a Google Sheet, entered through Google Forms. Updating th
 | 3. Pop-ups | Encounter, session and landmark pop-ups (HTML allowed), Previous/Next stop | Done |
 | 4. Route and expansion | Dashed route line, multi-stop pins that open out, session list | Done |
 | 5. Map tabs | Detail maps, "Open map" buttons, cross-map route links, legend | Done |
-| 6. Editor mode | Click to place, with prefilled Google Forms | Part done: setup bar, click for X and Y. Form buttons wait for the forms |
+| 6. Editor mode | Setup bar, click for X and Y, + Stop / + Landmark, session details, the brief, draft preview | Done (v2) |
 
 ## Files
 
@@ -35,9 +35,10 @@ The page holds one `div` and loads `tracker.js`. `data-sheet` is the sheet's **P
 ```html
 <div class="sayarii-tracker"
      data-tracker="campaign"
+     data-campaign="kusahaulika"
      data-sheet="https://docs.google.com/spreadsheets/d/e/2PACX-1vRlv0WdayLN_yUWgJvDIR9QEdrf5ilagscVjWAmIhf8cHJwh92aHvxsHglEsL9eCRPVn4N2o3m2lFi2/pub"
      data-height="640px"></div>
-<script src="https://cdn.jsdelivr.net/gh/TychoDreq/sayarii-campaign-tracker@v1/tracker.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/TychoDreq/sayarii-campaign-tracker@v2/tracker.js"></script>
 ```
 
 Optional settings on the `div`:
@@ -49,6 +50,7 @@ Optional settings on the `div`:
 | `data-gids` | Tab numbers if they change, e.g. `maps:1, sessions:2, encounters:3, landmarks:4` |
 | `data-zoom`, `data-center` | Starting view, as in the map viewer |
 | `data-list="false"` | Hide the session list |
+| `data-campaign` | Which campaign to show (see Campaigns) |
 
 Every row of the Maps tab becomes a map tab (a tab bar appears once there are two), in Order. Each tab opens at its home view: the row's Start zoom and Start center (as the map viewer's data-zoom and data-center: a grid cell such as F7, or percent across and down such as 62 40), or the whole map when those are blank. Max zoom works like data-max-zoom. A map with a Parent map gets a Back button; a landmark's Opens maps gives its pop-up an Open map button per map; where the route moves between maps, a "Continues on" / "From" link switches tabs. Each map has a Key showing the session colours, the travel modes and the landmark types on it.
 
@@ -62,10 +64,16 @@ Editor mode turns on when the page also holds this marker, placed in a Concrete 
 <div class="sayarii-tracker-admin" hidden data-tracker="campaign"></div>
 ```
 
-`data-tracker` matches the tracker's own `data-tracker` (leave it out to cover every tracker on the page). In editor mode each map shows:
+`data-tracker` matches the tracker's own `data-tracker` (leave it out to cover every tracker on the page). In editor mode:
 
-- **The setup bar**, worded for the Maps tab: pan and zoom to the view a map should open at, then Copy. The clipboard gets the Start zoom and Start center separated by a tab, so one paste into the Start zoom cell fills both columns.
-- **Click to read a position**: clicking an empty spot marks it and shows the Map ID, X and Y (full-size image pixels). Copy X Y pastes into a row's X and Y cells together.
-- **Marker positions**: hovering a marker shows its X and Y, to check or correct it in the sheet.
+- **Setup bar** on each map, worded for the Maps tab: Copy gives Start zoom and Start center separated by a tab, so one paste fills both cells.
+- **Click the map** for its Map ID, X and Y (Copy X Y pastes into a row's X and Y cells), plus **+ Stop** and **+ Landmark**.
+- **+ Stop / + Landmark** open a short panel with the map and position filled in: session and stop number (suggested), encounter type, travel mode, linked landmark, NPCs, notes in shorthand, an image link or "suggest an image prompt". Landmarks take a name idea, type, status, Opens maps, first visit and notes.
+- **Session details** (editor bar): session number, date played, title idea, characters present, notes, images, recap link.
+- **The brief**: everything added collects into a brief, kept in the browser and shown on the map as dashed, faded markers (click one to edit or remove it). **Copy brief** and paste it into a chat with Claude, who writes the finished rows into the sheet with Publish = no.
+- **Drafts**: unpublished rows show on the map as faded markers marked Draft, so new entries can be checked in place before Publish is set to yes.
+- **Marker positions**: hovering a marker shows its X and Y.
 
-Stage 6 adds buttons to the same click that open the Encounter or Landmark form with the map, X and Y filled in; the form links go on the marker as `data-encounter-form` and `data-landmark-form`.
+## Campaigns
+
+One sheet can hold several campaigns. Sessions and Encounters carry a **Campaign** ID; a page shows one campaign with `data-campaign="kusahaulika"`. Maps and Landmarks may name a campaign or leave Campaign blank to be shared by all (world maps, cities). Without `data-campaign` the page shows every row.

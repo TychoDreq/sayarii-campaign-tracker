@@ -1,10 +1,10 @@
-Timestamp,Session #,Stop #,Map ID,X,Y,Title,Encounter type,Travel mode,Description,NPCs met,Linked landmark,Image URL,Image caption,Publish
+Timestamp,Session #,Stop #,Map ID,X,Y,Title,Encounter type,Travel mode,Description,NPCs met,Linked landmark,Image URL,Image caption,Campaign,Publish
 12/1/2026 10:00:00,10,1,demo,420,1640,Dune camp,Rest,On foot,"<p>Camp below the dunes, with a ""quoted"" word, a comma, and
-a line break.</p>",,,,,yes
-12/1/2026 10:00:00,11,1,demo,980,1560,Ford on the river,Travel,Mounted,<p>Crossing.</p>,,,,,yes
-12/1/2026 10:00:00,11,2,demo,1450,1460,Ambush,Combat,River boat,<p>Raiders on the bank.</p>,,,,,yes
-12/1/2026 10:00:00,12,1,demo,1960,1210,Arrival at Bachal,Discovery,Sand-ship,"<p>The resin market at <b>dawn</b>. <a href=""https://www.sayarii.world"">A link</a>.</p><script>alert(1)</script><img src=x onerror=""alert(2)""><p onclick=""alert(3)"">Clean paragraph.</p><a href=""javascript:alert(4)"">bad link</a>",Owari Moyoba,bachal,sample-map.svg,The resin market at dawn,yes
-12/1/2026 10:00:00,12,2,demo,2020,1170,The Book of Bones,Social,On foot,<p>Names of the lost.</p>,,bachal,,,yes
-12/1/2026 10:00:00,13,1,demo,2250,700,Unpublished stop,,,<p>Hidden.</p>,,,,,no
-12/1/2026 10:00:00,12,3,campus,1000,980,The campus gate,Exploration,River boat,<p>A pre-Fall dome rises from the trees.</p>,,campus,,,yes
-12/1/2026 10:00:00,12,4,campus,1250,640,The sealed door,Discovery,On foot,<p>The door still answers to touch.</p>,,,,,yes
+a line break.</p>",,,,,demo,yes
+12/1/2026 10:00:00,11,1,demo,980,1560,Ford on the river,Travel,Mounted,<p>Crossing.</p>,,,,,demo,yes
+12/1/2026 10:00:00,11,2,demo,1450,1460,Ambush,Combat,River boat,<p>Raiders on the bank.</p>,,,,,demo,yes
+12/1/2026 10:00:00,12,1,demo,1960,1210,Arrival at Bachal,Discovery,Sand-ship,"<p>The resin market at <b>dawn</b>. <a href=""https://www.sayarii.world"">A link</a>.</p><script>alert(1)</script><img src=x onerror=""alert(2)""><p onclick=""alert(3)"">Clean paragraph.</p><a href=""javascript:alert(4)"">bad link</a>",Owari Moyoba,bachal,sample-map.svg,The resin market at dawn,demo,yes
+12/1/2026 10:00:00,12,2,demo,2020,1170,The Book of Bones,Social,On foot,<p>Names of the lost.</p>,,bachal,,,demo,yes
+12/1/2026 10:00:00,13,1,demo,2250,700,Unpublished stop,,,<p>Hidden.</p>,,,,,demo,no
+12/1/2026 10:00:00,12,3,campus,1000,980,The campus gate,Exploration,River boat,<p>A pre-Fall dome rises from the trees.</p>,,campus,,,demo,yes
+12/1/2026 10:00:00,12,4,campus,1250,640,The sealed door,Discovery,On foot,<p>The door still answers to touch.</p>,,,,,demo,yes

@@ -1,6 +1,6 @@
-# Google Sheet and Forms
+# Google Sheet
 
-The tracker reads its content from the Google Sheet **Sayarii Campaign Tracker** (kept in the Sayarii Drive folder). Content is entered through three Google Forms. Only rows marked Publish = yes reach the website.
+The tracker reads its content from the Google Sheet **Sayarii Campaign Tracker** (kept in the Sayarii Drive folder). Entries are sketched on the map in editor mode, collected into a brief, and written into the sheet by Claude with Publish = no. Only rows marked Publish = yes reach visitors; editor mode shows the rest as drafts.
 
 ## Tabs
 
@@ -8,20 +8,19 @@ The tracker reads its content from the Google Sheet **Sayarii Campaign Tracker**
 |---|---|---|
 | Fields | Hand | Every field, its status and what it does |
 | Maps | Hand | One row per map tab |
-| Session responses | Session Log form | One row per session |
-| Encounter responses | Encounter form | One row per stop |
-| Landmark responses | Landmark form | One row per landmark |
-| Sessions, Encounters, Landmarks | Formulas | The published (clean) tabs the tracker reads |
+| Sessions | Claude, from a brief | One row per session |
+| Encounters | Claude, from a brief | One row per stop |
+| Landmarks | Claude, from a brief | One row per landmark |
 | Lists | Hand | Dropdown values |
 
 ## Columns
 
 | Tab | Columns, in order |
 |---|---|
-| Maps | Map ID, Tab label, Parent map, Icon set, Image URL, Mobile image URL, Image width (px), Image height (px), Grid size, Grid inset, Grid offset, Order, Start zoom, Start center, Max zoom |
-| Sessions | Session #, Date played, Title, Characters present, Overview, Overview image URL, Banner image URL, Recap page link, Publish |
-| Encounters | Session #, Stop #, Map ID, X, Y, Title, Encounter type, Travel mode, Description, NPCs met, Linked landmark, Image URL, Image caption, Publish |
-| Landmarks | Landmark ID, Name, Type, Status, Map ID, X, Y, Description, First visited (session #), Image URL, Opens maps, Site page link, Publish |
+| Maps | Map ID, Tab label, Parent map, Icon set, Image URL, Mobile image URL, Image width (px), Image height (px), Grid size, Grid inset, Grid offset, Order, Start zoom, Start center, Max zoom, Campaign |
+| Sessions | Session #, Date played, Title, Characters present, Overview, Overview image URL, Banner image URL, Recap page link, Campaign, Publish |
+| Encounters | Session #, Stop #, Map ID, X, Y, Title, Encounter type, Travel mode, Description, NPCs met, Linked landmark, Image URL, Image caption, Campaign, Publish |
+| Landmarks | Landmark ID, Name, Type, Status, Map ID, X, Y, Description, First visited (session #), Image URL, Opens maps, Site page link, Campaign, Publish |
 
 X and Y are pixels on the full-size map image. The Maps tab records each image's native width and height, so the tracker can place markers on the smaller phone image too.
 
@@ -37,6 +36,6 @@ X and Y are pixels on the full-size map image. The Maps tab records each image's
 | Travel mode | On foot, Mounted, Sand-ship, Sea ship, Cadence airship, River boat, Portal |
 | Icon set | Desert, Jungle |
 
-## Forms
+## Campaigns
 
-Question titles must match the column names above exactly. Map ID, X, Y, Session # and Stop # are Short answer questions, so editor mode can prefill them. The forms have no Publish question: a Publish column (yes/no, default no) sits at the right of each response tab.
+Sessions and Encounters need a Campaign ID (for example `kusahaulika`); session numbers count within a campaign. Maps and Landmarks may leave Campaign blank to be shared by every campaign.

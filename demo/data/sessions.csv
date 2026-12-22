@@ -1,5 +1,6 @@
-Session #,Date played,Title,Characters present,Overview,Overview image URL,Banner image URL,Recap page link,Publish
-10,2026-11-20,Out of the Dunes,"Zahir, Lina",<p>The party leaves the deep desert.</p>,,,,yes
-11,2026-12-04,The Green Creek,"Zahir, Lina, Tamir",<p>Down the river to the coast.</p>,,,,yes
-12,2026-12-18,The Bone Market,"Zahir, Tamir","<p>The party reached Bachal on the Ghuba ya Majivu (Gulf of Ashes) as the resin market opened. Traders from three sultanates argued over a crate of worm cords, and a keelwright offered the party work.</p><p>That night the Book of Bones was opened for them, and they found a name they knew.</p><p>They left before dawn with more questions than answers, and a debt to the keelwright.</p>",sample-map.svg,sample-map.svg,https://www.sayarii.world,yes
-13,2027-01-08,Draft session,,<p>Not published yet.</p>,,,,no
+Session #,Date played,Title,Characters present,Overview,Overview image URL,Banner image URL,Recap page link,Campaign,Publish
+10,2026-11-20,Out of the Dunes,"Zahir, Lina",<p>The party leaves the deep desert.</p>,,,,demo,yes
+11,2026-12-04,The Green Creek,"Zahir, Lina, Tamir",<p>Down the river to the coast.</p>,,,,demo,yes
+12,2026-12-18,The Bone Market,"Zahir, Tamir","<p>The party reached Bachal on the Ghuba ya Majivu (Gulf of Ashes) as the resin market opened. Traders from three sultanates argued over a crate of worm cords, and a keelwright offered the party work.</p><p>That night the Book of Bones was opened for them, and they found a name they knew.</p><p>They left before dawn with more questions than answers, and a debt to the keelwright.</p>",sample-map.svg,sample-map.svg,https://www.sayarii.world,demo,yes
+13,2027-01-08,Draft session,,<p>Not published yet.</p>,,,,demo,no
+1,2026-10-01,Other campaign session,,<p>Should not show.</p>,,,,other,yes

@@ -143,7 +143,7 @@
   }
 
   // ---------- The window ----------
-  var back, box, body, foot, isOpen = false, pushed = false, onAct = null, onClose = null;
+  var back, box, body, foot, isOpen = false, pushed = false, skipPop = 0, onAct = null, onClose = null;
 
   function build() {
     injectCSS();
@@ -166,6 +166,8 @@
       if (e.key === 'Escape') { e.stopPropagation(); close(); }
     }, true);
     window.addEventListener('popstate', function () {
+      // Our own history.back() from close() arrives later; it must not close a newer pop-up.
+      if (skipPop > 0) { skipPop--; return; }
       if (isOpen && pushed) { pushed = false; close(true); }
     });
     swipe();
@@ -219,7 +221,7 @@
     back.classList.remove('sct-open');
     document.body.classList.remove('sct-pop-lock');
     if (back.parentNode) back.parentNode.removeChild(back);
-    if (pushed && fromHistory !== true) { pushed = false; try { history.back(); } catch (e) { /* ignore */ } }
+    if (pushed && fromHistory !== true) { pushed = false; skipPop++; try { history.back(); } catch (e) { skipPop--; } }
     if (onClose) onClose();
   }
 
