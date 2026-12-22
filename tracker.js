@@ -1178,7 +1178,7 @@
   var Icons = window.SayariiTrackerIcons;
   var Pop = window.SayariiTrackerPopup;
   var esc = Pop.esc;
-  var VERSION = '6.0.0';
+  var VERSION = '6.1.0';
   var DEFAULT_GIDS = { maps: 1, sessions: 2, encounters: 3, landmarks: 4 };
   // Where the point of a pin sits inside its drawing (fractions of its width and height).
   var PIN_TIP = { x: 0.4565, y: 0.954 };
@@ -1255,7 +1255,9 @@
     '.sct-pick-box button{border:0;border-radius:4px;background:#f3d9a4;color:#2b2118;font:600 12px system-ui,sans-serif;padding:5px 10px;cursor:pointer}',
     '.sct-pick-box .sct-pick-x{background:transparent;color:#fff6e4;padding:2px 4px;font-size:15px}',
     '.sct-list-panel{background:#F4E8CC;color:#2B2118;border-radius:8px;overflow-y:auto;max-height:360px;font-size:15px;line-height:1.4;box-shadow:inset 0 0 0 1px rgba(43,33,24,.12)}',
-    '.sct-wide .sct-list-panel{flex:0 0 290px;max-height:none}',
+    '.sct-wide .sct-list-panel{flex:0 0 290px;max-height:none;align-self:flex-start;overscroll-behavior:contain}',
+    '.sct-side-top{position:sticky;top:0;z-index:1;background:#F4E8CC;border-bottom:1px solid rgba(43,33,24,.12)}',
+    '.sct-side-top h3{position:static;border-bottom:0}',
     '.sct-list-panel h3{margin:0;padding:12px 14px 8px;font-size:17px;color:inherit;position:sticky;top:0;background:#F4E8CC;z-index:1;border-bottom:1px solid rgba(43,33,24,.12)}',
     '.sct-ses{border-bottom:1px solid rgba(43,33,24,.1)}',
     '.sct-ses-head{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;padding:10px 14px;cursor:pointer;color:inherit;font:inherit}',
@@ -1378,9 +1380,17 @@
     this.admin = this.findAdmin();
     if (this.admin) el.classList.add('sct-admin');
     // Side-by-side list when the tracker is wide enough, list underneath when it is not.
-    var self = this, wide = function () { el.classList.toggle('sct-wide', el.clientWidth >= 820); };
+    // In the side-by-side layout the list is exactly as tall as the map column and scrolls inside
+    // itself, so opening sessions or layers never makes the page longer.
+    var self = this, wide = function () {
+      var isWide = el.clientWidth >= 820;
+      el.classList.toggle('sct-wide', isWide);
+      if (self.listEl) self.listEl.style.height = isWide ? self.main.offsetHeight + 'px' : '';
+    };
+    this.fitSide = wide;
     wide();
-    if (window.ResizeObserver) new ResizeObserver(wide).observe(el); else window.addEventListener('resize', wide);
+    if (window.ResizeObserver) { var ro = new ResizeObserver(wide); ro.observe(el); ro.observe(this.main); }
+    else window.addEventListener('resize', wide);
 
     var urls = this.sources();
     if (urls) this.loadSheet(urls);
@@ -2510,6 +2520,7 @@
     this.listEl = panel;
     this.el.appendChild(panel);
     this.renderSide();
+    if (this.fitSide) this.fitSide();
   };
 
   Tracker.prototype.renderSide = function () {
@@ -2542,9 +2553,9 @@
   // Layers window: a switch per layer, each opening into its places (A to Z), and a search box.
   Tracker.prototype.layersHTML = function (v) {
     var self = this, id = mapKey(v.row), D = this.data, names = this.layerList(v);
-    var h = '<h3>Layers</h3>';
     var lms = D.landmarks.filter(function (l) { return mapKey(l) === id && isFinite(num(l.x)) && isFinite(num(l.y)); });
-    if (lms.length > 8) h += '<input type="search" class="sct-lay-search" placeholder="Find a place\u2026" aria-label="Find a place">';
+    var h = '<div class="sct-side-top"><h3>Layers</h3>' +
+      (lms.length > 8 ? '<input type="search" class="sct-lay-search" placeholder="Find a place\u2026" aria-label="Find a place">' : '') + '</div>';
     names.forEach(function (name) {
       var items = name === 'Sessions' ? D.encounters.filter(function (e) { return mapKey(e) === id; })
         : lms.filter(function (l) { return layerOf(l) === name; });
