@@ -222,7 +222,8 @@
   // Let go of the image (keeping the current view) while the map is far off screen.
   SayariiMap.prototype.unload = function () {
     if (!this.holding || this.el.classList.contains('sct-full')) return;
-    if (this.ready && this.placed) this.saved = this.current();
+    // Remember the last real view. (A hidden map measures 0 x 0, which would read as infinite zoom.)
+    if (this.ready && this.placed) { var sz = this.size(); this.saved = sz.w && sz.h ? this.current() : (this.lastView || null); }
     this.stopTween();
     this.holding = false;
     this.ready = false;
@@ -397,6 +398,7 @@
 
     if (this.grid && this.gridOn) this.drawGrid(s);
     if (this.setup) this.updateSetup();
+    this.lastView = this.current();
     if (this.afterDraw) this.afterDraw(ctx, s);
   };
 

@@ -15,8 +15,8 @@
 
      data-list="false"                   hide the session list
 
-   Stage 5: map tabs. Every row of the Maps tab is a tab (two or more show a tab bar); each keeps its
-   own zoom. Published stops are numbered pins joined by a dashed route, collapsing per session when
+   Stage 5: map tabs. Every row of the Maps tab is a tab (two or more show a tab bar); each opens at its
+   home view. Published stops are numbered pins joined by a dashed route, collapsing per session when
    crowded; where the route moves to another map a "Continues on" / "From" link switches tabs.
    Landmarks are badges whose pop-ups can open detail maps. Each map has a Key. Editor mode comes later. */
 (function () {
@@ -260,7 +260,11 @@
     this.renderTabs();
     if (focus && focus.length) {
       if (v.map.ready && v.map.placed) this.zoomTo(focus); else v.focus = focus;
-    } else if (v.map.ready && v.map.placed) v.map.render();
+    } else {
+      // A tab opens at its home view (the whole map), not wherever it was left.
+      v.map.saved = null;
+      if (v.map.ready && v.map.placed) v.map.goHome(false);
+    }
     return true;
   };
 

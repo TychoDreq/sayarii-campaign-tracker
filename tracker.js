@@ -377,7 +377,8 @@
   // Let go of the image (keeping the current view) while the map is far off screen.
   SayariiMap.prototype.unload = function () {
     if (!this.holding || this.el.classList.contains('sct-full')) return;
-    if (this.ready && this.placed) this.saved = this.current();
+    // Remember the last real view. (A hidden map measures 0 x 0, which would read as infinite zoom.)
+    if (this.ready && this.placed) { var sz = this.size(); this.saved = sz.w && sz.h ? this.current() : (this.lastView || null); }
     this.stopTween();
     this.holding = false;
     this.ready = false;
@@ -552,6 +553,7 @@
 
     if (this.grid && this.gridOn) this.drawGrid(s);
     if (this.setup) this.updateSetup();
+    this.lastView = this.current();
     if (this.afterDraw) this.afterDraw(ctx, s);
   };
 
@@ -1106,8 +1108,8 @@
 
      data-list="false"                   hide the session list
 
-   Stage 5: map tabs. Every row of the Maps tab is a tab (two or more show a tab bar); each keeps its
-   own zoom. Published stops are numbered pins joined by a dashed route, collapsing per session when
+   Stage 5: map tabs. Every row of the Maps tab is a tab (two or more show a tab bar); each opens at its
+   home view. Published stops are numbered pins joined by a dashed route, collapsing per session when
    crowded; where the route moves to another map a "Continues on" / "From" link switches tabs.
    Landmarks are badges whose pop-ups can open detail maps. Each map has a Key. Editor mode comes later. */
 (function () {
@@ -1351,7 +1353,11 @@
     this.renderTabs();
     if (focus && focus.length) {
       if (v.map.ready && v.map.placed) this.zoomTo(focus); else v.focus = focus;
-    } else if (v.map.ready && v.map.placed) v.map.render();
+    } else {
+      // A tab opens at its home view (the whole map), not wherever it was left.
+      v.map.saved = null;
+      if (v.map.ready && v.map.placed) v.map.goHome(false);
+    }
     return true;
   };
 
