@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sayarii Campaign Tracker: marker set</title>
+<style>
+  :root { --ink:#2B2118; --parch:#F4E8CC; --muted:#6E6152; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Georgia, 'Times New Roman', serif; color: var(--ink); background:#EFE4CB; }
+  header { padding: 28px 32px 8px; max-width: 1100px; margin: 0 auto; }
+  h1 { margin: 0 0 6px; font-size: 26px; }
+  header p { margin: 0; color: var(--muted); font-family: Arial, sans-serif; font-size: 14px; line-height: 1.5; max-width: 760px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 8px 32px 48px; }
+  section { margin-top: 28px; }
+  h2 { font-size: 18px; margin: 0 0 4px; }
+  .note { font-family: Arial, sans-serif; font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+  .board { border-radius: 10px; padding: 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 10px; }
+  .sand { background: radial-gradient(circle at 20% 30%, #E2C796 0, transparent 40%), radial-gradient(circle at 80% 70%, #D7B57C 0, transparent 45%), #DDBF8C; }
+  .green { background: radial-gradient(circle at 25% 35%, #6F8F5A 0, transparent 45%), radial-gradient(circle at 75% 65%, #4F6E45 0, transparent 50%), #5D7C4E; }
+  .slate { background: linear-gradient(135deg, #C9B99A, #A89B85); }
+  .item { display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; }
+  .item span { font-family: Arial, sans-serif; font-size: 12px; background: rgba(244,232,204,.92); padding: 2px 7px; border-radius: 9px; }
+  .sizes { display:flex; align-items:flex-end; gap:8px; }
+  .row { display:flex; flex-wrap:wrap; gap: 28px; align-items:flex-end; padding: 18px; border-radius: 10px; }
+  .route { position: relative; border-radius: 10px; height: 300px; overflow: hidden; }
+  .route svg.line { position:absolute; inset:0; width:100%; height:100%; }
+  .pin { position:absolute; line-height:0; transform: translate(-45.65%, -95.4%); }
+  .badge { position:absolute; line-height:0; transform: translate(-50%, -50%); }
+  .sct-routelink { display:inline-flex; align-items:center; gap:6px; font-family: Arial, sans-serif; font-size: 12px; font-weight: 700;
+    color: var(--parch); background: var(--ink); border: 2px solid var(--parch); border-radius: 14px; padding: 4px 10px 4px 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.35); white-space: nowrap; }
+  .chip { position:absolute; transform: translate(-50%, -50%); }
+  .legend { margin-top: 12px; display:flex; flex-wrap:wrap; gap: 8px 22px; font-family: Arial, sans-serif; font-size: 13px; }
+  .legend div { display:flex; align-items:center; gap:7px; }
+  .swatch { width: 14px; height: 14px; border-radius: 50%; display:inline-block; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sayarii Campaign Tracker: marker set, draft 1</h1>
+  <p>Landmarks are round badges centred on the place; session stops are numbered pins whose point marks the spot. The frame colour tells the icon set apart: sand for desert, green for jungle, dusk grey for shared. Everything is drawn in code, so colours, shapes and sizes are easy to change.</p>
+</header>
+<main>
+  <section>
+    <h2>Desert set</h2>
+    <p class="note">Shown on a sand-coloured background at 36&nbsp;px, the planned map size.</p>
+    <div class="board sand" id="desert"></div>
+  </section>
+  <section>
+    <h2>Jungle set</h2>
+    <p class="note">Shown on a jungle-green background.</p>
+    <div class="board green" id="jungle"></div>
+  </section>
+  <section>
+    <h2>Shared</h2>
+    <div class="board slate" id="shared"></div>
+  </section>
+  <section>
+    <h2>Landmark status</h2>
+    <p class="note">Abandoned and Destroyed fade the badge; Destroyed adds a red strike; Unknown adds a question mark.</p>
+    <div class="row sand" id="status"></div>
+  </section>
+  <section>
+    <h2>Sizes</h2>
+    <p class="note">28, 36 and 44&nbsp;px. The tracker can grow markers slightly as you zoom in.</p>
+    <div class="row sand" id="sizes"></div>
+  </section>
+  <section>
+    <h2>Session pins</h2>
+    <p class="note">Crimson for the latest session, muted for earlier ones. A session with several stops collapses into one pin with a stop-count bubble until you zoom in or click it.</p>
+    <div class="row sand" id="pins"></div>
+  </section>
+  <section>
+    <h2>Route, in place</h2>
+    <p class="note">A sample journey: sessions 10 and 11 in the muted colour, session 12 in crimson, a landmark along the way, and the route leaving for a detail map.</p>
+    <div class="route sand" id="route">
+      <svg class="line" viewBox="0 0 1000 300" preserveAspectRatio="none">
+        <path d="M70 235 C130 200 190 190 250 165 S370 110 430 120" fill="none" stroke="#8A7A66" stroke-width="3" stroke-dasharray="9 7" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+        <path d="M430 120 C480 130 510 165 540 170 S600 150 630 135 S690 80 720 80 S770 120 790 150" fill="none" stroke="#C8361F" stroke-width="3.5" stroke-dasharray="9 7" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      </svg>
+    </div>
+    <div class="legend" id="legend"></div>
+  </section>
+</main>
+<script src="../src/icons.js"></script>
+<script>
+(function () {
+  var I = window.SayariiTrackerIcons;
+  function add(id, html) { document.getElementById(id).insertAdjacentHTML('beforeend', html); }
+  Object.keys(I.GLYPHS).forEach(function (t) {
+    var set = I.GLYPHS[t].set;
+    add(set, '<div class="item">' + I.landmarkBadge(t, { size: 36 }) + '<span>' + t + '</span></div>');
+  });
+  ['Active', 'Abandoned', 'Destroyed', 'Unknown'].forEach(function (s) {
+    add('status', '<div class="item">' + I.landmarkBadge('City', { status: s, size: 36 }) + '<span>' + s + '</span></div>');
+  });
+  [28, 36, 44].forEach(function (z) {
+    add('sizes', '<div class="item">' + '<div class="sizes">' + I.landmarkBadge('Ruin', { size: z }) + I.landmarkBadge('Facility', { size: z }) +
+      I.sessionPin('12', { state: 'latest', size: z - 2 }) + '</div><span>' + z + ' px</span></div>');
+  });
+  add('pins', '<div class="item">' + I.sessionPin('12.1', { state: 'latest' }) + '<span>Latest stop</span></div>');
+  add('pins', '<div class="item">' + I.sessionPin('9.3', { state: 'past' }) + '<span>Earlier stop</span></div>');
+  add('pins', '<div class="item">' + I.sessionPin('12', { state: 'latest', count: 3 }) + '<span>Latest, 3 stops (zoomed out)</span></div>');
+  add('pins', '<div class="item">' + I.sessionPin('8', { state: 'past', count: 4 }) + '<span>Earlier, 4 stops</span></div>');
+  add('pins', '<div class="item">' + I.sessionPin('7', { state: 'past' }) + '<span>Single-stop session</span></div>');
+
+  var route = document.getElementById('route');
+  function place(cls, xPct, yPx, html) {
+    var d = document.createElement('div'); d.className = cls; d.style.left = xPct + '%'; d.style.top = yPx + 'px';
+    d.innerHTML = html; route.appendChild(d);
+  }
+  place('pin', 7, 235, I.sessionPin('10', { state: 'past' }));
+  place('pin', 25, 165, I.sessionPin('11.1', { state: 'past' }));
+  place('pin', 43, 120, I.sessionPin('11.2', { state: 'past' }));
+  place('badge', 54, 170, I.landmarkBadge('Port / Sand-port', { size: 36 }));
+  place('pin', 63, 135, I.sessionPin('12.1', { state: 'latest' }));
+  place('pin', 72, 80, I.sessionPin('12.2', { state: 'latest' }));
+  place('chip', 86.5, 160, I.routeLink('Continues on Kathira map'));
+
+  add('legend', '<div><span class="swatch" style="background:#C8361F"></span>Latest session</div>');
+  add('legend', '<div><span class="swatch" style="background:#8A7A66"></span>Earlier sessions</div>');
+  add('legend', '<div><span class="swatch" style="background:#B7772F"></span>Desert landmarks</div>');
+  add('legend', '<div><span class="swatch" style="background:#2E6B3F"></span>Jungle landmarks</div>');
+  add('legend', '<div><span class="swatch" style="background:#5E5568"></span>Shared landmarks</div>');
+})();
+</script>
+</body>
+</html>
