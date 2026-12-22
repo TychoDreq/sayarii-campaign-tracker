@@ -1,0 +1,7 @@
+Landmark ID,Name,Type,Status,Map ID,X,Y,Description,First visited (session #),Image URL,Opens maps,Site page link,Publish
+bachal,Bachal,Port / Sand-port,Active,demo,2060,1160,<p>Market town and sand-ship yard.</p>,12,,,,yes
+kuogopa,Kuogopa (the Petrified City),Ruin,Active,demo,1300,800,<p>The great dig.</p>,,,,,yes
+oldwell,Old Well,Camp / Oasis,Abandoned,demo,700,1150,<p>Dry for a decade.</p>,,,,,yes
+fort,Burned Fort,City,Destroyed,demo,1000,450,<p>Ash and stone.</p>,,,,,yes
+storm,Sandstorm country,Danger,Unknown,demo,500,600,<p>Rumours only.</p>,,,,,yes
+draft,Draft landmark,Wonder,Active,demo,1600,300,<p>Not yet.</p>,,,,,no

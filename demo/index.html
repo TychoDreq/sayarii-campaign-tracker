@@ -12,13 +12,15 @@
 </head>
 <body>
   <h1>Sayarii Campaign Tracker: demo</h1>
-  <p>Stage 1: the map engine on its own. Markers, pop-ups, the route, tabs and editor mode arrive in later stages. <a href="markers.html">Marker set</a></p>
+  <p>Stage 2: sample sheet data (demo/data) drawn on the map. Pop-ups, the route, tabs and editor mode arrive in later stages. <a href="markers.html">Marker set</a>. Open through a local web server (for example <code>python3 -m http.server</code> in the repository folder), since browsers block data files opened straight from disk.</p>
 
   <div class="sayarii-tracker"
        data-tracker="demo"
-       data-src="sample-map.svg"
-       data-height="560px"
-       data-alt="Sample map"></div>
+       data-maps-csv="data/maps.csv"
+       data-sessions-csv="data/sessions.csv"
+       data-encounters-csv="data/encounters.csv"
+       data-landmarks-csv="data/landmarks.csv"
+       data-height="560px"></div>
 
   <script src="../tracker.js"></script>
 </body>

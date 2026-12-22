@@ -1,0 +1,8 @@
+Timestamp,Session #,Stop #,Map ID,X,Y,Title,Encounter type,Travel mode,Description,NPCs met,Linked landmark,Image URL,Image caption,Publish
+12/1/2026 10:00:00,10,1,demo,420,1640,Dune camp,Rest,On foot,"<p>Camp below the dunes, with a ""quoted"" word, a comma, and
+a line break.</p>",,,,,yes
+12/1/2026 10:00:00,11,1,demo,980,1560,Ford on the river,Travel,Mounted,<p>Crossing.</p>,,,,,yes
+12/1/2026 10:00:00,11,2,demo,1450,1460,Ambush,Combat,River boat,<p>Raiders on the bank.</p>,,,,,yes
+12/1/2026 10:00:00,12,1,demo,1960,1210,Arrival at Bachal,Discovery,Sand-ship,<p>The resin market.</p>,Owari Moyoba,bachal,,,yes
+12/1/2026 10:00:00,12,2,demo,2180,1080,The Book of Bones,Social,On foot,<p>Names of the lost.</p>,,bachal,,,yes
+12/1/2026 10:00:00,13,1,demo,2250,700,Unpublished stop,,,<p>Hidden.</p>,,,,,no

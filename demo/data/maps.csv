@@ -1,0 +1,2 @@
+Map ID,Tab label,Parent map,Icon set,Image URL,Mobile image URL,Image width (px),Image height (px),Grid size,Grid inset,Grid offset,Order
+demo,Sample Map,,Desert,sample-map.svg,,3000,2000,12x8,,,1
