@@ -15,6 +15,11 @@
 
      data-list="false"                   hide the session list
 
+   Editor mode: on when the page also holds (normally in an HTML block only administrators can see)
+     <div class="sayarii-tracker-admin" hidden data-tracker="campaign"></div>
+   Every map then shows the setup bar (for Start zoom / Start center), a click on the map shows its
+   Map ID, X and Y with a Copy button, and markers show their X and Y on hover.
+
    Stage 5: map tabs. Every row of the Maps tab is a tab (two or more show a tab bar); each opens at its
    home view: its Start zoom / Start center, or the whole map. Published stops are numbered pins joined by a dashed route, collapsing per session when
    crowded; where the route moves to another map a "Continues on" / "From" link switches tabs.
@@ -26,7 +31,7 @@
   var Icons = window.SayariiTrackerIcons;
   var Pop = window.SayariiTrackerPopup;
   var esc = Pop.esc;
-  var VERSION = '0.5.0';
+  var VERSION = '0.6.0';
   var DEFAULT_GIDS = { maps: 1, sessions: 2, encounters: 3, landmarks: 4 };
   // Where the point of a pin sits inside its drawing (fractions of its width and height).
   var PIN_TIP = { x: 0.4565, y: 0.954 };
@@ -64,6 +69,14 @@
     '.sct-key h4+div{margin-bottom:8px}',
     '.sct-key-row{display:flex;align-items:center;gap:8px;margin:3px 0}',
     '.sct-key-row svg{flex:none}',
+    '.sct-admin .sct-keybtn{bottom:auto;top:10px;left:auto;right:56px}',
+    '.sct-admin .sct-key{bottom:auto;top:52px;left:auto;right:56px}',
+    '.sct-pick{position:absolute;left:0;top:0;z-index:3;pointer-events:none}',
+    '.sct-pick-dot{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;border:2px solid #fff;background:#C8361F;box-shadow:0 0 0 1px #2B2118}',
+    '.sct-pick-box{position:absolute;left:12px;top:-16px;pointer-events:auto;background:rgba(29,26,22,.93);color:#fff6e4;font:13px/1.4 system-ui,sans-serif;padding:8px 10px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.4);display:flex;align-items:center;gap:10px}',
+    '.sct-pick-box code{font:12px ui-monospace,Menlo,Consolas,monospace;color:#f3d9a4}',
+    '.sct-pick-box button{border:0;border-radius:4px;background:#f3d9a4;color:#2b2118;font:600 12px system-ui,sans-serif;padding:5px 10px;cursor:pointer}',
+    '.sct-pick-box .sct-pick-x{background:transparent;color:#fff6e4;padding:2px 4px;font-size:15px}',
     '.sct-list-panel{background:#F4E8CC;color:#2B2118;border-radius:8px;overflow-y:auto;max-height:360px;font-size:15px;line-height:1.4;box-shadow:inset 0 0 0 1px rgba(43,33,24,.12)}',
     '.sct-wide .sct-list-panel{flex:0 0 290px;max-height:none}',
     '.sct-list-panel h3{margin:0;padding:12px 14px 8px;font-size:17px;color:inherit;position:sticky;top:0;background:#F4E8CC;z-index:1;border-bottom:1px solid rgba(43,33,24,.12)}',
@@ -165,6 +178,8 @@
     el.appendChild(this.main);
     this.views = {};
     this.markers = [];
+    this.admin = this.findAdmin();
+    if (this.admin) el.classList.add('sct-admin');
     // Side-by-side list when the tracker is wide enough, list underneath when it is not.
     var self = this, wide = function () { el.classList.toggle('sct-wide', el.clientWidth >= 820); };
     wide();
@@ -174,6 +189,16 @@
     if (urls) this.loadSheet(urls);
     else this.buildMap(null);   // no sheet: a plain map from data-src
   }
+
+  // Editor mode: an admin marker for this tracker (same data-tracker) or for every tracker (none given).
+  Tracker.prototype.findAdmin = function () {
+    var all = document.querySelectorAll('.sayarii-tracker-admin');
+    for (var i = 0; i < all.length; i++) {
+      var t = all[i].getAttribute('data-tracker');
+      if (!t || t === this.id) return all[i];
+    }
+    return null;
+  };
 
   // The four CSV addresses, from data-sheet (+ tab numbers) or the per-tab overrides.
   Tracker.prototype.sources = function () {
@@ -293,6 +318,7 @@
       if (d[k] !== undefined) m[k] = d[k];
     });
     if (!m.height) m.height = '640px';
+    if (this.admin) m.setup = 'true';
     if (row) {
       // The page's data-src is only a fallback for the first map; other maps use their own rows.
       if (this.cur) { delete m.src; delete m.srcMobile; delete m.zoom; delete m.center; }
@@ -319,12 +345,14 @@
     v.map.view.appendChild(v.layer);
     v.map.view.addEventListener('pointerup', function (e) { self.tapEnd(e); });
     this.use(v);
+    if (this.admin) this.editorSetup(v);
     if (this.notEl) mapEl.appendChild(this.notEl);
     if (!m.src && row) this.notice('The Maps tab has no Image URL for "' + row.mapid + '".');
     v.map.afterDraw = function (ctx) {
       if (self.cur !== v) return;
       self.drawRoute(ctx);
       self.position();
+      if (v.pick) self.placePick(v);
       if (v.focus) { var f = v.focus; v.focus = null; self.zoomTo(f); }
     };
     if (row) { this.buildMarkers(row); this.mapButtons(v); }
@@ -458,6 +486,9 @@
     el.setAttribute('tabindex', '0');
     el.setAttribute('aria-label', label);
     el.title = label;
+    if (this.admin && row && isFinite(num(row.x)) && (kind === 'stop' || kind === 'landmark')) {
+      el.title = label + ' \u2014 X ' + Math.round(num(row.x)) + ', Y ' + Math.round(num(row.y));
+    }
     var m = { el: el, kind: kind, row: row, anchor: anchor, w: 0, h: 0 };
     // A press that ends where it began (no drag) counts as a tap; see tapEnd.
     el.addEventListener('pointerdown', function (e) {
@@ -645,6 +676,73 @@
       if (!off) m.el.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
     }
   };
+
+  // ---------- Editor mode ----------
+
+  Tracker.prototype.editorSetup = function (v) {
+    var self = this;
+    // Setup bar worded for the Maps tab; Copy gives "zoom<tab>center", so one paste fills both columns.
+    v.map.setupFormat = function (z, x, y, cell) {
+      var c = x + ',' + y;
+      return { text: 'Start zoom ' + z + ' \u00b7 Start center ' + c + (cell ? ' (' + cell + ')' : ''), code: z + '\t' + c };
+    };
+    // A click (not a drag) on an empty part of the map marks the spot and shows its X and Y.
+    var down = null;
+    v.map.view.addEventListener('pointerdown', function (e) {
+      down = e.target.closest && e.target.closest('.sct-mk') ? null : { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId };
+    });
+    v.map.view.addEventListener('pointerup', function (e) {
+      var d = down; down = null;
+      if (!d || d.id !== e.pointerId || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || Date.now() - d.t > 700) return;
+      var r = v.map.view.getBoundingClientRect(), f = v.map.toImage(e.clientX - r.left, e.clientY - r.top);
+      if (f.fx < 0 || f.fy < 0 || f.fx > 1 || f.fy > 1) return;
+      self.showPick(v, f.fx, f.fy);
+    });
+  };
+
+  Tracker.prototype.showPick = function (v, fx, fy) {
+    var self = this, b = this.baseSize();
+    var X = Math.round(fx * b.w), Y = Math.round(fy * b.h), id = v.row ? v.row.mapid : '';
+    if (!v.pickEl) {
+      v.pickEl = document.createElement('div');
+      v.pickEl.className = 'sct-pick';
+      v.pickEl.innerHTML = '<div class="sct-pick-dot"></div><div class="sct-pick-box"><span></span>' +
+        '<button type="button" class="sct-pick-copy">Copy X Y</button><button type="button" class="sct-pick-x" aria-label="Close">\u00d7</button></div>';
+      var box = v.pickEl.querySelector('.sct-pick-box');
+      box.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+      box.addEventListener('wheel', function (e) { e.stopPropagation(); });
+      v.pickEl.querySelector('.sct-pick-x').addEventListener('click', function () { v.pick = null; v.pickEl.style.display = 'none'; });
+      v.pickEl.querySelector('.sct-pick-copy').addEventListener('click', function () {
+        var btn = this;
+        copyText(v.pick.X + '\t' + v.pick.Y, function () { btn.textContent = 'Copied!'; setTimeout(function () { btn.textContent = 'Copy X Y'; }, 1200); });
+      });
+      v.map.view.appendChild(v.pickEl);
+    }
+    v.pick = { fx: fx, fy: fy, X: X, Y: Y };
+    v.pickEl.querySelector('span').innerHTML = (id ? 'Map ID <code>' + esc(id) + '</code> \u00b7 ' : '') + 'X <code>' + X + '</code> Y <code>' + Y + '</code>';
+    v.pickEl.style.display = '';
+    this.placePick(v);
+  };
+
+  Tracker.prototype.placePick = function (v) {
+    if (!v.pickEl || !v.pick) return;
+    var p = v.map.toScreen(v.pick.fx, v.pick.fy), box = v.pickEl.querySelector('.sct-pick-box');
+    v.pickEl.style.transform = 'translate(' + Math.round(p.x) + 'px,' + Math.round(p.y) + 'px)';
+    // Keep the box on screen: flip it to the left of the spot near the right edge.
+    var vw = v.mapEl.clientWidth;
+    box.style.left = p.x + 12 + box.offsetWidth > vw - 50 ? (-12 - box.offsetWidth) + 'px' : '12px';
+  };
+
+  function copyText(text, done) {
+    function fallback() {
+      var t = document.createElement('textarea');
+      t.value = text; document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); done(); } catch (e) { /* select by hand */ }
+      document.body.removeChild(t);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+  }
 
   // ---------- Route ----------
 

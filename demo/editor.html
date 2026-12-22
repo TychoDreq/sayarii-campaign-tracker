@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sayarii Campaign Tracker: editor mode demo</title>
+<style>
+  body { margin: 0; padding: 24px; background: #EFE4CB; font-family: Georgia, serif; color: #2B2118; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  p { font-family: Arial, sans-serif; font-size: 14px; color: #6E6152; margin: 0 0 16px; }
+</style>
+</head>
+<body>
+  <h1>Sayarii Campaign Tracker: editor mode demo</h1>
+  <p>Editor mode: the setup bar gives Start zoom and Start center for the Maps tab; click any empty spot for its X and Y (Copy X Y pastes into the X and Y cells); hover a marker for its X and Y. <a href="index.html">Visitor view</a>.</p>
+
+  <div class="sayarii-tracker"
+       data-tracker="demo"
+       data-maps-csv="data/maps.csv"
+       data-sessions-csv="data/sessions.csv"
+       data-encounters-csv="data/encounters.csv"
+       data-landmarks-csv="data/landmarks.csv"
+       data-height="560px"></div>
+
+  <!-- On the website this marker sits in an HTML block that only administrators can see. -->
+  <div class="sayarii-tracker-admin" hidden data-tracker="demo"></div>
+
+  <script src="../tracker.js"></script>
+</body>
+</html>

@@ -482,8 +482,15 @@
       if (ci >= 0 && ci < G.cols && ri >= 0 && ri < G.rows) cell = colName(ci) + (ri + 1);
       else cell = 'outside grid';
     }
-    this.setupText.textContent = 'Setup: centre ' + (cell ? cell + ' \u00b7 ' : '') + x + '%, ' + y + '% \u00b7 zoom ' + z;
-    this.setupCode.textContent = 'data-zoom="' + z + '" data-center="' + x + ',' + y + '"';
+    if (this.setupFormat) {
+      // The tracker words the bar for the sheet's Start zoom / Start center columns.
+      var f = this.setupFormat(z, x, y, cell);
+      this.setupText.textContent = f.text;
+      this.setupCode.textContent = f.code;
+    } else {
+      this.setupText.textContent = 'Setup: centre ' + (cell ? cell + ' \u00b7 ' : '') + x + '%, ' + y + '% \u00b7 zoom ' + z;
+      this.setupCode.textContent = 'data-zoom="' + z + '" data-center="' + x + ',' + y + '"';
+    }
     var notes = [];
     if (this.inset && this.inset.some(function (i) { return !i.pct; })) {
       var a = this.gridArea(), r3 = function (n) { return Math.round(n * 1000) / 1000; };

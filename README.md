@@ -13,7 +13,7 @@ All content comes from a Google Sheet, entered through Google Forms. Updating th
 | 3. Pop-ups | Encounter, session and landmark pop-ups (HTML allowed), Previous/Next stop | Done |
 | 4. Route and expansion | Dashed route line, multi-stop pins that open out, session list | Done |
 | 5. Map tabs | Detail maps, "Open map" buttons, cross-map route links, legend | Done |
-| 6. Editor mode | Click to place, with prefilled Google Forms | Next |
+| 6. Editor mode | Click to place, with prefilled Google Forms | Part done: setup bar, click for X and Y. Form buttons wait for the forms |
 
 ## Files
 
@@ -25,7 +25,7 @@ All content comes from a Google Sheet, entered through Google Forms. Updating th
 | `src/popup.js` | The pop-up window, safe HTML (scripts and unsafe links are removed) and date formatting |
 | `src/tracker.js` | The tracker: reads the sheet, places markers, builds the pop-ups |
 | `build.py` | Joins the `src/` files into `tracker.js`: `python3 build.py` |
-| `demo/` | Test pages: `index.html` (the tracker) and `markers.html` (the marker set) |
+| `demo/` | Test pages: `index.html` (the tracker), `editor.html` (editor mode) and `markers.html` (the marker set) |
 | `sheet-template/` | The Google Sheet's tabs, columns and dropdown values |
 
 ## Using it on the site
@@ -56,13 +56,16 @@ Only rows with Publish = yes appear. The route's dash pattern follows each stop'
 
 ### Editor mode
 
-Editor mode turns on when the page holds this marker, placed in a Concrete HTML block that only administrators can see:
+Editor mode turns on when the page also holds this marker, placed in a Concrete HTML block that only administrators can see:
 
 ```html
-<div class="sayarii-tracker-admin" hidden
-     data-tracker="campaign"
-     data-encounter-form="https://docs.google.com/forms/d/e/…/viewform"
-     data-landmark-form="https://docs.google.com/forms/d/e/…/viewform"></div>
+<div class="sayarii-tracker-admin" hidden data-tracker="campaign"></div>
 ```
 
-Clicking the map then shows the map ID, X and Y with a Copy button, plus buttons that open the Encounter or Landmark form with the location filled in.
+`data-tracker` matches the tracker's own `data-tracker` (leave it out to cover every tracker on the page). In editor mode each map shows:
+
+- **The setup bar**, worded for the Maps tab: pan and zoom to the view a map should open at, then Copy. The clipboard gets the Start zoom and Start center separated by a tab, so one paste into the Start zoom cell fills both columns.
+- **Click to read a position**: clicking an empty spot marks it and shows the Map ID, X and Y (full-size image pixels). Copy X Y pastes into a row's X and Y cells together.
+- **Marker positions**: hovering a marker shows its X and Y, to check or correct it in the sheet.
+
+Stage 6 adds buttons to the same click that open the Encounter or Landmark form with the map, X and Y filled in; the form links go on the marker as `data-encounter-form` and `data-landmark-form`.
