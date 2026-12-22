@@ -1178,7 +1178,7 @@
   var Icons = window.SayariiTrackerIcons;
   var Pop = window.SayariiTrackerPopup;
   var esc = Pop.esc;
-  var VERSION = '5.0.0';
+  var VERSION = '6.0.0';
   var DEFAULT_GIDS = { maps: 1, sessions: 2, encounters: 3, landmarks: 4 };
   // Where the point of a pin sits inside its drawing (fractions of its width and height).
   var PIN_TIP = { x: 0.4565, y: 0.954 };
@@ -1267,6 +1267,25 @@
     '.sct-ses.sct-open .sct-ses-body{display:block}',
     '.sct-ses-body button{display:block;background:none;border:0;padding:3px 0;color:#8E2A17;text-decoration:underline;font:inherit;font-size:14px;cursor:pointer;text-align:left}',
     '.sct-ses-body .sct-ov{font-weight:700;margin-bottom:2px}',
+    '.sct-lay-search{display:block;width:calc(100% - 28px);box-sizing:border-box;margin:10px 14px 6px;font:14px system-ui,sans-serif;color:#2B2118;background:#fffaf0;border:1px solid rgba(43,33,24,.3);border-radius:6px;padding:7px 9px}',
+    '.sct-lay{border-bottom:1px solid rgba(43,33,24,.1)}',
+    '.sct-lay-head{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 14px}',
+    '.sct-lay-tog{flex:1;display:flex;align-items:center;gap:10px;background:none;border:0;padding:4px 0;cursor:pointer;color:inherit;font:inherit;text-align:left;min-width:0}',
+    '.sct-lay-tog i{flex:none;width:18px;height:18px;border-radius:4px;border:2px solid #2B2118;box-sizing:border-box;background:#2B2118;box-shadow:inset 0 0 0 3px #F4E8CC}',
+    '.sct-lay-tog[aria-pressed=false] i{background:transparent;box-shadow:none}',
+    '.sct-lay-tog[aria-pressed=false] .sct-lay-n{opacity:.55}',
+    '.sct-lay-n{font-weight:700}',
+    '.sct-lay-c{font:12px system-ui,sans-serif;color:#6E6152;margin-left:auto;padding-left:6px}',
+    '.sct-lay-exp{flex:none;background:none;border:0;cursor:pointer;color:#5C4E40;font-size:13px;padding:6px 8px;border-radius:4px;transition:transform .15s}',
+    '.sct-lay-exp:hover{background:rgba(43,33,24,.08)}',
+    '.sct-lay.sct-open .sct-lay-exp{transform:rotate(90deg)}',
+    '.sct-lay-body{display:none;padding:0 10px 8px 14px}',
+    '.sct-lay.sct-open .sct-lay-body{display:block}',
+    '.sct-lay-body button{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:4px 4px;cursor:pointer;color:inherit;font:14px/1.3 system-ui,sans-serif;text-align:left;border-radius:4px}',
+    '.sct-lay-body button:hover{background:rgba(43,33,24,.07)}',
+    '.sct-lay-body button svg{flex:none}',
+    '.sct-lay-body small{display:block;color:#6E6152;font-size:12px}',
+    '.sct-lay-none{padding:8px 14px;font:13px system-ui,sans-serif;color:#6E6152}',
     '.sct-tracker .sct-markers{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}',
     '.sct-mk{position:absolute;left:0;top:0;line-height:0;will-change:transform;pointer-events:auto;cursor:pointer;outline:none}',
     '.sct-mk svg{display:block;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.25));transition:transform .12s;transform-origin:50% 95%}',
@@ -1474,6 +1493,7 @@
     }
     else v = this.buildMap(row);
     this.renderTabs();
+    this.renderSide();
     if (focus && focus.length) {
       if (v.map.ready && v.map.placed) this.zoomTo(focus); else v.focus = focus;
     } else {
@@ -1582,7 +1602,7 @@
       v.mapEl.appendChild(key);
     }
     // One switch per layer when there is more than one: Sessions, then the Landmarks tab's layers.
-    if (layers.length > 1) {
+    if (layers.length > 1 && !(this.isAnnotated(v.row) && this.el.dataset.list !== 'false')) {
       layers.forEach(function (name) {
         var b = button('sct-layerbtn', '', function () {
           v.off[name] = !v.off[name];
@@ -1635,6 +1655,9 @@
 
   Tracker.prototype.syncLayerUI = function (v) {
     Array.prototype.forEach.call(v.mapEl.querySelectorAll('.sct-layerbtn'), function (b) {
+      b.setAttribute('aria-pressed', v.off[b.dataset.layer] ? 'false' : 'true');
+    });
+    if (this.listEl && this.cur === v) Array.prototype.forEach.call(this.listEl.querySelectorAll('.sct-lay-tog'), function (b) {
       b.setAttribute('aria-pressed', v.off[b.dataset.layer] ? 'false' : 'true');
     });
     Array.prototype.forEach.call(v.mapEl.querySelectorAll('.sct-key-row[data-type]'), function (r) {
@@ -2446,29 +2469,25 @@
 
   // ---------- Session list ----------
 
+  // The side window: the session list on a campaign map, the layers window on an annotated map
+  // (Maps tab, Map type = Annotated). It follows the map tab that is showing.
+  Tracker.prototype.isAnnotated = function (row) { return /annot/i.test(String(row && row.maptype || '')); };
+
   Tracker.prototype.buildList = function () {
     var self = this, panel = document.createElement('div');
     panel.className = 'sct-list-panel';
-    var nums = this.sessionNumbers().slice().reverse(), h = '<h3>Sessions</h3>';
-    nums.forEach(function (n) {
-      var srow = self.sessionRow(n) || {}, stops = self.stopsOf(n);
-      var color = n === self.latest ? COLORS.latest : COLORS.past;
-      var meta = [srow._draft ? 'Draft' : '', srow.dateplayed ? Pop.fmtDate(srow.dateplayed) : '', stops.length ? stops.length + (stops.length === 1 ? ' stop' : ' stops') : ''].filter(Boolean).join(' \u00b7 ');
-      h += '<div class="sct-ses" data-n="' + esc(n) + '"><button type="button" class="sct-ses-head" aria-expanded="false">' +
-        '<span class="sct-dot" style="background:' + color + '"></span><span><span class="sct-ses-t">' + esc(n) + '. ' + esc(srow.title || 'Session ' + n) + '</span>' +
-        (meta ? '<span class="sct-ses-m">' + esc(meta) + '</span>' : '') + '</span></button><div class="sct-ses-body">' +
-        '<button type="button" class="sct-ov" data-act="session" data-arg="' + esc(n) + '">Session overview</button>' +
-        stops.map(function (e) {
-          return '<button type="button" data-act="stop" data-arg="' + self.data.encounters.indexOf(e) + '">' +
-            esc(e.session + (e.stop ? '.' + e.stop : '')) + ' ' + esc(e.title || 'Untitled stop') + '</button>';
-        }).join('') + '</div></div>';
-    });
-    panel.innerHTML = h;
     panel.addEventListener('click', function (e) {
       var act = e.target.closest('[data-act]');
       if (act) {
-        if (act.getAttribute('data-act') === 'stop') self.showStop(+act.getAttribute('data-arg'), true);
-        else self.showSession(act.getAttribute('data-arg'));
+        var a = act.getAttribute('data-act'), arg = act.getAttribute('data-arg');
+        if (a === 'stop') self.showStop(+arg, true);
+        else if (a === 'session') self.showSession(arg);
+        else if (a === 'place') self.showPlace(self.data.landmarks[+arg]);
+        else if (a === 'layer') { var v = self.cur; v.off[arg] = !v.off[arg]; self.layersChanged(v); }
+        else if (a === 'expand') {
+          var lay = act.closest('.sct-lay'), open = !lay.classList.contains('sct-open');
+          lay.classList.toggle('sct-open', open); act.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
         return;
       }
       var head = e.target.closest('.sct-ses-head');
@@ -2487,8 +2506,93 @@
         }
       }
     });
+    panel.addEventListener('input', function (e) { if (e.target.classList.contains('sct-lay-search')) self.filterPlaces(e.target.value); });
     this.listEl = panel;
     this.el.appendChild(panel);
+    this.renderSide();
+  };
+
+  Tracker.prototype.renderSide = function () {
+    if (!this.listEl) return;
+    var mode = this.cur && this.isAnnotated(this.cur.row) ? 'layers' : 'sessions';
+    if (this.sideMode === mode && mode === 'sessions') return;   // the session list is the same on every tab
+    this.sideMode = mode;
+    this.listEl.innerHTML = mode === 'layers' ? this.layersHTML(this.cur) : this.sessionsHTML();
+    if (mode === 'layers') this.syncLayerUI(this.cur);
+  };
+
+  Tracker.prototype.sessionsHTML = function () {
+    var self = this, nums = this.sessionNumbers().slice().reverse(), h = '<h3>Sessions</h3>';
+    nums.forEach(function (n) {
+      var srow = self.sessionRow(n) || {}, stops = self.stopsOf(n);
+      var color = n === self.latest ? COLORS.latest : COLORS.past;
+      var meta = [srow._draft ? 'Draft' : '', srow.dateplayed ? Pop.fmtDate(srow.dateplayed) : '', stops.length ? stops.length + (stops.length === 1 ? ' stop' : ' stops') : ''].filter(Boolean).join(' \u00b7 ');
+      h += '<div class="sct-ses" data-n="' + esc(n) + '"><button type="button" class="sct-ses-head" aria-expanded="false">' +
+        '<span class="sct-dot" style="background:' + color + '"></span><span><span class="sct-ses-t">' + esc(n) + '. ' + esc(srow.title || 'Session ' + n) + '</span>' +
+        (meta ? '<span class="sct-ses-m">' + esc(meta) + '</span>' : '') + '</span></button><div class="sct-ses-body">' +
+        '<button type="button" class="sct-ov" data-act="session" data-arg="' + esc(n) + '">Session overview</button>' +
+        stops.map(function (e) {
+          return '<button type="button" data-act="stop" data-arg="' + self.data.encounters.indexOf(e) + '">' +
+            esc(e.session + (e.stop ? '.' + e.stop : '')) + ' ' + esc(e.title || 'Untitled stop') + '</button>';
+        }).join('') + '</div></div>';
+    });
+    return h;
+  };
+
+  // Layers window: a switch per layer, each opening into its places (A to Z), and a search box.
+  Tracker.prototype.layersHTML = function (v) {
+    var self = this, id = mapKey(v.row), D = this.data, names = this.layerList(v);
+    var h = '<h3>Layers</h3>';
+    var lms = D.landmarks.filter(function (l) { return mapKey(l) === id && isFinite(num(l.x)) && isFinite(num(l.y)); });
+    if (lms.length > 8) h += '<input type="search" class="sct-lay-search" placeholder="Find a place\u2026" aria-label="Find a place">';
+    names.forEach(function (name) {
+      var items = name === 'Sessions' ? D.encounters.filter(function (e) { return mapKey(e) === id; })
+        : lms.filter(function (l) { return layerOf(l) === name; });
+      var body = '';
+      if (name === 'Sessions') {
+        body = items.map(function (e) {
+          return '<button type="button" data-act="stop" data-arg="' + D.encounters.indexOf(e) + '">' + esc(e.session + (e.stop ? '.' + e.stop : '')) + ' ' + esc(e.title || 'Untitled stop') + '</button>';
+        }).join('');
+      } else {
+        body = items.slice().sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); }).map(function (l) {
+          var sub = [l.type, l.subtype].filter(Boolean).join(' \u00b7 ');
+          return '<button type="button" data-act="place" data-arg="' + D.landmarks.indexOf(l) + '" data-find="' + esc(String((l.name || '') + ' ' + sub).toLowerCase()) + '">' +
+            Icons.landmarkBadge(l.type, { status: l.status, size: 22 }) + '<span>' + esc(l.name || l.landmarkid || l.type) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></button>';
+        }).join('');
+      }
+      h += '<div class="sct-lay" data-layer="' + esc(name) + '"><div class="sct-lay-head">' +
+        '<button type="button" class="sct-lay-tog" data-act="layer" data-arg="' + esc(name) + '" data-layer="' + esc(name) + '" aria-pressed="true" title="Show or hide ' + esc(name) + '">' +
+        '<i></i><span class="sct-lay-n">' + esc(name) + '</span><span class="sct-lay-c">' + items.length + '</span></button>' +
+        '<button type="button" class="sct-lay-exp" data-act="expand" aria-expanded="false" aria-label="List ' + esc(name) + '">\u25b6</button></div>' +
+        '<div class="sct-lay-body">' + body + '</div></div>';
+    });
+    if (!names.length) h += '<p class="sct-lay-none">Nothing is marked on this map yet.</p>';
+    return h;
+  };
+
+  // Search: show only matching places, with their layers opened; an empty box restores the list.
+  Tracker.prototype.filterPlaces = function (q) {
+    q = String(q || '').trim().toLowerCase();
+    Array.prototype.forEach.call(this.listEl.querySelectorAll('.sct-lay'), function (lay) {
+      var hits = 0;
+      Array.prototype.forEach.call(lay.querySelectorAll('.sct-lay-body button'), function (b) {
+        var ok = !q || (b.getAttribute('data-find') || b.textContent.toLowerCase()).indexOf(q) >= 0;
+        b.style.display = ok ? '' : 'none';
+        if (ok) hits++;
+      });
+      lay.style.display = q && !hits ? 'none' : '';
+      if (q) lay.classList.toggle('sct-open', hits > 0);
+      else lay.classList.remove('sct-open');
+    });
+  };
+
+  // From the layers window: switch the place's layer and type on if needed, go there, open it.
+  Tracker.prototype.showPlace = function (l) {
+    if (!l) return;
+    var v = this.cur;
+    if (v && (v.off[layerOf(l)] || v.offTypes[l.type])) { v.off[layerOf(l)] = false; v.offTypes[l.type] = false; this.layersChanged(v); }
+    this.goTo(l);
+    this.showLandmark(l);
   };
 
   Tracker.prototype.notice = function (text) {
