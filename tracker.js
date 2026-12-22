@@ -1178,7 +1178,7 @@
   var Icons = window.SayariiTrackerIcons;
   var Pop = window.SayariiTrackerPopup;
   var esc = Pop.esc;
-  var VERSION = '4.1.0';
+  var VERSION = '5.0.0';
   var DEFAULT_GIDS = { maps: 1, sessions: 2, encounters: 3, landmarks: 4 };
   // Where the point of a pin sits inside its drawing (fractions of its width and height).
   var PIN_TIP = { x: 0.4565, y: 0.954 };
@@ -1213,12 +1213,24 @@
     '.sct-onmap:hover{background:#fff}',
     '.sct-back{left:10px;top:10px}',
     '.sct-keybtn{left:10px;bottom:10px}',
+    '.sct-mapbar{position:absolute;left:10px;bottom:10px;right:60px;z-index:2;display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;pointer-events:none}',
+    '.sct-mapbar::-webkit-scrollbar{display:none}',
+    '.sct-mapbar .sct-onmap{position:static;flex:none;pointer-events:auto}',
+    '.sct-layerbtn{display:flex;align-items:center;gap:6px}',
+    '.sct-layerbtn i{display:inline-block;width:14px;height:14px;border-radius:3px;border:2px solid #2b2118;box-sizing:border-box;background:#2b2118;box-shadow:inset 0 0 0 2px #fffaf0}',
+    '.sct-layerbtn[aria-pressed=false]{opacity:.7}',
+    '.sct-layerbtn[aria-pressed=false] i{background:transparent;box-shadow:none}',
+    '.sct-key-row.sct-tog{cursor:pointer;border-radius:4px;padding:1px 3px;margin:1px -3px}',
+    '.sct-key-row.sct-tog:hover{background:rgba(43,33,24,.08)}',
+    '.sct-key-row.sct-off{opacity:.38}',
+    '.sct-key-row.sct-off span{text-decoration:line-through}',
+    '.sct-key p{margin:6px 0 0;font-size:11px;color:#7A6A58}',
+    '.sct-admin .sct-mapbar{bottom:auto;top:10px;left:auto;right:56px;justify-content:flex-end}',
     '.sct-key{position:absolute;left:10px;bottom:52px;z-index:2;background:rgba(244,232,204,.97);color:#2B2118;border-radius:8px;padding:10px 12px;font:13px/1.3 system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35);max-height:calc(100% - 70px);overflow-y:auto;min-width:180px}',
     '.sct-key h4{margin:0 0 6px;font:700 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:#7A6A58}',
     '.sct-key h4+div{margin-bottom:8px}',
     '.sct-key-row{display:flex;align-items:center;gap:8px;margin:3px 0}',
     '.sct-key-row svg{flex:none}',
-    '.sct-admin .sct-keybtn{bottom:auto;top:10px;left:auto;right:56px}',
     '.sct-admin .sct-key{bottom:auto;top:52px;left:auto;right:56px}',
     '.sct-mk.sct-draft svg,.sct-mk.sct-brief svg{opacity:.55}',
     '.sct-mk.sct-brief{outline:2px dashed rgba(200,54,31,.9);outline-offset:2px;border-radius:50%}',
@@ -1534,7 +1546,7 @@
       if (v.pick) self.placePick(v);
       if (v.focus) { var f = v.focus; v.focus = null; self.zoomTo(f); }
     };
-    if (row) { this.buildMarkers(row); this.mapButtons(v); }
+    if (row) { this.layerSetup(v); this.buildMarkers(row); this.mapButtons(v); }
     return v;
   };
 
@@ -1552,17 +1564,93 @@
     if (row.parentmap && this.mapById(row.parentmap)) {
       button('sct-back', '\u25c0 ' + this.mapLabel(row.parentmap), function () { self.switchMap(row.parentmap); });
     }
-    var key = this.keyPanel(v);
+    var key = this.keyPanel(v), layers = this.layerList(v);
+    if (!key && layers.length < 2) return;
+    var bar = document.createElement('div');
+    bar.className = 'sct-mapbar';
+    bar.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    v.mapEl.appendChild(bar);
     if (key) {
       var btn = button('sct-keybtn', 'Key', function () {
         var open = key.style.display === 'none';
         key.style.display = open ? '' : 'none';
         btn.setAttribute('aria-expanded', open ? 'true' : 'false');
       });
+      bar.appendChild(btn);
       btn.setAttribute('aria-expanded', 'false');
       key.style.display = 'none';
       v.mapEl.appendChild(key);
     }
+    // One switch per layer when there is more than one: Sessions, then the Landmarks tab's layers.
+    if (layers.length > 1) {
+      layers.forEach(function (name) {
+        var b = button('sct-layerbtn', '', function () {
+          v.off[name] = !v.off[name];
+          self.layersChanged(v);
+        });
+        b.innerHTML = '<i></i>' + esc(name);
+        b.dataset.layer = name;
+        b.title = 'Show or hide ' + name;
+        bar.appendChild(b);
+      });
+    }
+    this.syncLayerUI(v);
+  };
+
+  // ---------- Layers ----------
+  // Each landmark belongs to the layer named in the Landmarks tab's Layer column (blank = Landmarks);
+  // session stops and the route are the Sessions layer. A visitor can switch layers, and single
+  // landmark types in the Key, on and off; the Maps tab's Hidden layers column sets what starts off.
+
+  function layerOf(l) { return String(l.layer || '').trim() || 'Landmarks'; }
+
+  Tracker.prototype.layerList = function (v) {
+    var id = mapKey(v.row), D = this.data, out = [], seen = {};
+    if (D.encounters.some(function (e) { return mapKey(e) === id; })) { out.push('Sessions'); seen.sessions = 1; }
+    D.landmarks.forEach(function (l) {
+      if (mapKey(l) !== id) return;
+      var n = layerOf(l);
+      if (!seen[n.toLowerCase()]) { seen[n.toLowerCase()] = 1; out.push(n); }
+    });
+    return out;
+  };
+
+  Tracker.prototype.layerStoreKey = function (v) { return 'sct-layers-' + (this.el.getAttribute('data-tracker') || '') + '-' + mapKey(v.row); };
+
+  Tracker.prototype.layerSetup = function (v) {
+    v.off = {}; v.offTypes = {};
+    var names = this.layerList(v);
+    function match(n) { for (var i = 0; i < names.length; i++) if (names[i].toLowerCase() === n.toLowerCase()) return names[i]; return null; }
+    String(v.row.hiddenlayers || '').split(',').forEach(function (n) { n = match(n.trim()); if (n) v.off[n] = true; });
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(this.layerStoreKey(v)) || 'null'); } catch (e) { saved = null; }
+    if (saved && saved.off) { v.off = saved.off; v.offTypes = saved.offTypes || {}; }
+  };
+
+  Tracker.prototype.layersChanged = function (v) {
+    try { localStorage.setItem(this.layerStoreKey(v), JSON.stringify({ off: v.off, offTypes: v.offTypes })); } catch (e) { /* storage unavailable */ }
+    this.syncLayerUI(v);
+    if (this.cur === v && this.map) { this.map.draw ? this.map.draw() : this.position(); }
+  };
+
+  Tracker.prototype.syncLayerUI = function (v) {
+    Array.prototype.forEach.call(v.mapEl.querySelectorAll('.sct-layerbtn'), function (b) {
+      b.setAttribute('aria-pressed', v.off[b.dataset.layer] ? 'false' : 'true');
+    });
+    Array.prototype.forEach.call(v.mapEl.querySelectorAll('.sct-key-row[data-type]'), function (r) {
+      var off = !!v.offTypes[r.dataset.type];
+      r.classList.toggle('sct-off', off);
+      r.setAttribute('aria-pressed', off ? 'false' : 'true');
+    });
+  };
+
+  // Whether a marker is switched off by its layer or type.
+  Tracker.prototype.isOff = function (m) {
+    var v = this.cur;
+    if (!v || !v.off) return false;
+    if (m.kind === 'landmark') return !!(v.off[layerOf(m.row)] || v.offTypes[m.row.type]);
+    if (m.kind === 'stop' || m.kind === 'cluster' || m.kind === 'link') return !!v.off.Sessions;
+    return false;
   };
 
   // The Key: session colours, the route's travel modes and the landmark types on this map.
@@ -1587,13 +1675,26 @@
     if (lms.length) {
       var types = [];
       lms.forEach(function (l) { var t = l.type || ''; if (t && !seen['t' + t]) { seen['t' + t] = 1; types.push(t); } });
-      h += '<h4>Places</h4><div>' + types.map(function (t) { return row(Icons.landmarkBadge(t, { size: 22 }), t); }).join('') + '</div>';
+      h += '<h4>Places</h4><div>' + types.map(function (t) {
+        return '<div class="sct-key-row sct-tog" role="button" tabindex="0" data-type="' + esc(t) + '" title="Show or hide ' + esc(t) + '">' +
+          Icons.landmarkBadge(t, { size: 22 }) + '<span>' + esc(t) + '</span></div>';
+      }).join('') + '</div><p>Tap a place type to hide or show it.</p>';
     }
     var panel = document.createElement('div');
     panel.className = 'sct-key';
     panel.innerHTML = h;
     panel.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
     panel.addEventListener('wheel', function (e) { e.stopPropagation(); });
+    var self = this;
+    function toggle(r) { v.offTypes[r.dataset.type] = !v.offTypes[r.dataset.type]; self.layersChanged(v); }
+    panel.addEventListener('click', function (e) {
+      var r = e.target.closest && e.target.closest('.sct-key-row[data-type]');
+      if (r) toggle(r);
+    });
+    panel.addEventListener('keydown', function (e) {
+      var r = e.target.closest && e.target.closest('.sct-key-row[data-type]');
+      if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(r); }
+    });
     return panel;
   };
 
@@ -1843,7 +1944,7 @@
     for (i = 0; i < this.markers.length; i++) {
       var m = this.markers[i];
       if (m.stop) m.hidden = !!m.stop.hidden;
-      if (m.hidden) { m.el.style.display = 'none'; continue; }
+      if (m.hidden || this.isOff(m)) { m.el.style.display = 'none'; continue; }
       var p = map.toScreen(num(m.row.x) / b.w, num(m.row.y) / b.h);
       if (!m.w) { m.el.style.display = ''; m.w = m.el.offsetWidth; m.h = m.el.offsetHeight; }
       var x = p.x - m.anchor.x * m.w + (m.dx || 0), y = p.y - m.anchor.y * m.h + (m.dy || 0);
@@ -2000,7 +2101,12 @@
     h += '<h2>' + (editing ? esc(item.name || 'Landmark') : 'New landmark') + '</h2>';
     h += field('Name idea', input('name', item.name, ' placeholder="Sayarii name first, English in parentheses"'), true);
     h += '<div class="sct-row">' + field('Type', typeSel) + field('Subtype (optional)', input('subtype', item.subtype, ' placeholder="e.g. Fletcher, Blacksmith"')) + '</div>';
-    h += field('Status', '<select name="status">' + opts(STATUSES, item.status || 'Active') + '</select>');
+    var layerNames = [];
+    this.data.landmarks.concat(this.brief ? this.brief.landmarks : []).forEach(function (l) { var n = layerOf(l); if (layerNames.indexOf(n) < 0) layerNames.push(n); });
+    if (layerNames.indexOf('Landmarks') < 0) layerNames.unshift('Landmarks');
+    h += '<div class="sct-row">' + field('Status', '<select name="status">' + opts(STATUSES, item.status || 'Active') + '</select>') +
+      field('Layer', input('layer', item.layer || 'Landmarks', ' list="sct-layer-names" placeholder="Landmarks"') +
+        '<datalist id="sct-layer-names">' + layerNames.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>') + '</div>';
     if (others.length) {
       h += '<div class="sct-f sct-f-wide"><span>Opens maps</span><div class="sct-checks">' + others.map(function (m) {
         return check('open_' + mapKey(m), opens.indexOf(mapKey(m)) >= 0, m.tablabel || m.mapid);
@@ -2095,7 +2201,8 @@
       b.landmarks.forEach(function (l) {
         L.push('- ' + (l.name ? 'Name idea: ' + l.name : 'Unnamed landmark'));
         L.push('  Map ID: ' + l.mapid + ' (' + self.mapLabel(l.mapid) + ') | X ' + l.x + ' | Y ' + l.y);
-        L.push('  Type: ' + l.type + (l.subtype ? ' | Subtype: ' + l.subtype : '') + ' | Status: ' + (l.status || 'Active'));
+        L.push('  Type: ' + l.type + (l.subtype ? ' | Subtype: ' + l.subtype : '') + ' | Status: ' + (l.status || 'Active') +
+          (l.layer && l.layer !== 'Landmarks' ? ' | Layer: ' + l.layer : ''));
         if (l.opens) L.push('  Opens maps: ' + l.opens);
         if (l.first) L.push('  First visited: session ' + l.first);
         if (l.site) L.push('  Site page link: ' + l.site);
@@ -2165,7 +2272,7 @@
           if (keys.length === 1) b.session.n = keys[0];
         } else {
           var open = this.mapList().filter(function (mm) { return f['open_' + mapKey(mm)]; }).map(function (mm) { return mm.mapid; }).join(', ');
-          var lmk = { mapid: base.mapid, x: base.x, y: base.y, name: f.name, type: f.type, subtype: f.subtype, status: f.status, opens: open,
+          var lmk = { mapid: base.mapid, x: base.x, y: base.y, name: f.name, type: f.type, subtype: f.subtype, status: f.status, layer: (f.layer || '').trim(), opens: open,
             first: f.first, site: f.site, notes: f.notes, img: f.img, prompt: f.prompt };
           if (m[2] === 'new') b.landmarks.push(lmk); else b.landmarks[+m[2]] = lmk;
         }
@@ -2291,6 +2398,7 @@
   Tracker.prototype.drawRoute = function (ctx) {
     var map = this.map, b = this.baseSize();
     if (!this.data || !this.mapRow || !(b.w > 0)) return;
+    if (this.cur && this.cur.off && this.cur.off.Sessions) return;
     var id = this.mapRow.mapid.toLowerCase(), self = this;
     var E = this.data.encounters.filter(function (e) { return isFinite(num(e.x)) && isFinite(num(e.y)); });
     if (E.length < 2) return;
