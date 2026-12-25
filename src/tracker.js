@@ -35,7 +35,7 @@
   var Icons = window.SayariiTrackerIcons;
   var Pop = window.SayariiTrackerPopup;
   var esc = Pop.esc;
-  var VERSION = '10.0.0';
+  var VERSION = '13.0.0';
   var DEFAULT_GIDS = { maps: 1, sessions: 2, encounters: 3, landmarks: 4 };
   // Where the point of a pin sits inside its drawing (fractions of its width and height).
   var PIN_TIP = { x: 0.4565, y: 0.954 };
@@ -305,8 +305,9 @@
       }
       // Published rows for visitors; in editor mode unpublished rows come too, marked as drafts.
       function keep(o) { o._draft = !published(o); return !o._draft || !!self.admin; }
-      self.data = { maps: res[0].filter(inCamp(true)), sessions: res[1].filter(inCamp(false)).filter(keep),
-        encounters: res[2].filter(inCamp(false)).filter(keep), landmarks: res[3].filter(inCamp(true)).filter(keep) };
+      var maps = res[0].filter(inCamp(true));
+      self.data = { maps: maps, sessions: res[1].filter(inCamp(false)).filter(keep),
+        encounters: res[2].filter(inCamp(false)).filter(keep), landmarks: res[3].filter(inCamp(true)).concat(linkedLandmarks(maps, res[3])).filter(keep) };
       self.notice(self.failed ? 'Could not read: ' + self.failed.join(', ') + '. Check the sheet is published to the web.' : '');
       self.prepare();
       if (self.admin) self.briefLoad();
@@ -316,6 +317,36 @@
       if (self.el.dataset.list !== 'false') self.buildList();
     });
   };
+
+  // Markers from: a map can show the landmarks of other maps (a city showing its districts' places), so
+  // each place keeps one row in the sheet. The Maps tab's "Markers from" cell lists the source maps,
+  // separated by semicolons: map ID, X,Y where that map's top left corner falls on this one, scale
+  // (pixels here per pixel there) and, optionally, the zoom its places show from. The Landmarks layer
+  // shows from half that zoom. A place listed on two source maps (same name, same spot) appears once.
+  function linkedLandmarks(maps, all) {
+    var out = [];
+    maps.forEach(function (row) {
+      var added = {};
+      String(row.markersfrom || '').split(';').forEach(function (part) {
+        var t = part.trim().split(/[\s,]+/), src = (t[0] || '').toLowerCase(), ox = num(t[1]), oy = num(t[2]), k = num(t[3]), z = num(t[4]);
+        if (!src || !isFinite(ox) || !isFinite(oy) || !(k > 0)) {
+          if (part.trim()) console.warn('Sayarii Campaign Tracker: Markers from not understood:', part.trim());
+          return;
+        }
+        all.forEach(function (l) {
+          if (mapKey(l) !== src || !isFinite(num(l.x)) || !isFinite(num(l.y))) return;
+          var c = {}, f, name = String(l.name || '').toLowerCase().replace(/\s*\(.*$/, '').trim();
+          for (f in l) c[f] = l[f];
+          c.mapid = row.mapid; c.x = String(Math.round(ox + num(l.x) * k)); c.y = String(Math.round(oy + num(l.y) * k));
+          if (z > 0) c.showfromzoom = String(Math.max(num(l.showfromzoom) || 0, layerOf(l) === 'Landmarks' ? z / 2 : z));
+          if (name && (added[name] || []).some(function (o) { return Math.hypot(num(o.x) - num(c.x), num(o.y) - num(c.y)) < 150; })) return;
+          (added[name] = added[name] || []).push(c);
+          out.push(c);
+        });
+      });
+    });
+    return out;
+  }
 
   // Work out the latest session and sort the stops.
   Tracker.prototype.prepare = function () {

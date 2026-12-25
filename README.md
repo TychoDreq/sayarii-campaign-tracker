@@ -90,6 +90,14 @@ Three optional columns change sizes and zoom:
 | Landmarks | Show from zoom | Overrides the type's zoom, for example 2 to hide a ruin until zoomed in |
 | Maps | Marker size | The same words or number, applied to every marker on that map (a landmark's Size multiplies it) |
 
+### Showing other maps' places
+
+The Maps tab's **Markers from** column lets one map show the landmarks of others, for example a city map showing its districts' places. Each place keeps its single row in the Landmarks tab, so an edit there updates every map that shows it. List the source maps, separated by semicolons:
+
+`chuo-kikuu 4686,11753 0.73333 3.4; ghamarat 10059,4476 0.51776 3.1`
+
+Each entry is the source's map ID, the X,Y on this map where the source map's top left corner falls, the scale (pixels here per pixel there) and, optionally, the zoom its places show from (its Landmarks layer shows from half that). A place found on two source maps with the same name and spot appears once.
+
 ### Campaign maps and annotated maps
 
 The Maps tab's Map type column makes each map one of two kinds. A **Campaign** map (or a blank cell) works as a session tracker: the side window lists the sessions. An **Annotated** map is for marking up a city or region: the side window becomes a **Layers** window, with a switch for each layer (all on unless Hidden layers says otherwise), a list of each layer's places that opens with the arrow, and a search box. Clicking a place in the list goes to it on the map and opens it. On an annotated map the layer switches live in that window, so they are not repeated on the map. The side window follows the map tab that is showing, so one page can hold both kinds. When there is nothing to list (an annotated map with no layers yet, or a campaign with no sessions yet), the side window is left out and the map takes the full width.
