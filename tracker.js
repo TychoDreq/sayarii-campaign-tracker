@@ -201,7 +201,7 @@
       (faded ? ' opacity="0.6"' : '') + ' role="img" aria-label="' + type + '">' +
       '<circle cx="20" cy="20" r="18.5" fill="' + COLORS.ink + '" fill-opacity="0.35"/>' +
       '<circle cx="20" cy="20" r="17" fill="' + COLORS.parchment + '" stroke="' + frame + '" stroke-width="3"/>' +
-      '<g transform="translate(8 8)">' + glyphPaths(type, COLORS.ink) + '</g>';
+      '<g transform="translate(8 8)">' + glyphPaths(GLYPHS[type] ? type : 'Wonder', COLORS.ink) + '</g>';
     if (opts.status === 'Destroyed') {
       s += '<path d="M9 31L31 9" stroke="' + COLORS.latest + '" stroke-width="2.6" stroke-linecap="round"/>';
     }
@@ -1226,7 +1226,7 @@
   var Icons = window.SayariiTrackerIcons;
   var Pop = window.SayariiTrackerPopup;
   var esc = Pop.esc;
-  var VERSION = '9.0.0';
+  var VERSION = '10.0.0';
   var DEFAULT_GIDS = { maps: 1, sessions: 2, encounters: 3, landmarks: 4 };
   // Where the point of a pin sits inside its drawing (fractions of its width and height).
   var PIN_TIP = { x: 0.4565, y: 0.954 };
