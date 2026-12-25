@@ -7,13 +7,24 @@
   var COLORS = {
     ink: '#2B2118',
     parchment: '#F4E8CC',
-    sets: { desert: '#B7772F', jungle: '#2E6B3F', urban: '#3F5A7A', shared: '#5E5568' },
+    sets: { desert: '#B7772F', jungle: '#2E6B3F', urban: '#3F5A7A', shared: '#5E5568', world: '#1E5A6E' },
     latest: '#C8361F',
     past: '#8A7A66'
   };
 
   // type label -> { set, d: [path data], fill: [path data drawn filled] }
   var GLYPHS = {
+    // World set: navigation markers for the world map, ranked like the painted map's own key
+    // (star = capital, diamond = major city, dot = town, circle = village). Region is a name plate.
+    'Region': { set: 'world', shape: 'plate', d: [] },
+    'Capital': { set: 'world', shape: 'star', d: [] },
+    'Major City': { set: 'world', shape: 'diamond', d: [] },
+    'Town': { set: 'world', shape: 'dot', d: [] },
+    'Village': { set: 'world', shape: 'ring', d: [] },
+    'Island': { set: 'world', d: [
+      'M2 18.5c1.5-1 3-1 4.5 0s3 1 4.5 0 3-1 4.5 0 3 1 4.5 0', 'M5.5 15.5c1.5-3 4-4.5 6.5-4.5s5 1.5 6.5 4.5',
+      'M12 11V5.5', 'M12 5.5c-1.8-1.6-4.2-1.4-5.5.2', 'M12 5.5c1.8-1.6 4.2-1.4 5.5.2', 'M12 5.5c-.6 2-2.2 3-3.8 3.2'] },
+
     // Desert set
     'City': { set: 'desert', d: [
       'M9 21V6h1V4.5h1.25V6h1.5V4.5H14V6h1v15',
@@ -136,11 +147,37 @@
     return out;
   }
 
+  // World-set shapes (star, diamond, dot, ring, plate), drawn in the world colour with a parchment edge.
+  function worldShape(shape, type, size, faded) {
+    var c = COLORS.sets.world, p = COLORS.parchment;
+    var body = {
+      star: '<path d="M20 3.5l4.6 10.2 11.1 1.1-8.3 7.4 2.4 10.9L20 27.4l-9.8 5.7 2.4-10.9-8.3-7.4 11.1-1.1z" fill="' + c + '" stroke="' + p + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+        '<circle cx="20" cy="19.2" r="3" fill="' + p + '"/>',
+      diamond: '<path d="M20 3.5L35.5 20 20 36.5 4.5 20z" fill="' + c + '" stroke="' + p + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+        '<path d="M20 13.5L26.5 20 20 26.5 13.5 20z" fill="' + p + '"/>',
+      dot: '<circle cx="20" cy="20" r="14" fill="' + c + '" stroke="' + p + '" stroke-width="3"/>',
+      ring: '<circle cx="20" cy="20" r="13.5" fill="' + p + '" stroke="' + c + '" stroke-width="5"/>',
+      plate: '<rect x="2" y="11" width="36" height="18" rx="3" fill="' + c + '" stroke="' + p + '" stroke-width="2"/>' +
+        '<path d="M8 20h24" stroke="' + p + '" stroke-width="2.4" stroke-linecap="round"/>'
+    }[shape];
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="' + size + '" height="' + size + '"' +
+      (faded ? ' opacity="0.6"' : '') + ' role="img" aria-label="' + type + '">' +
+      '<g transform="translate(.8 1.2)" opacity=".35">' + body.replace(/fill="#[0-9A-Fa-f]{6}"/g, 'fill="' + COLORS.ink + '"').replace(/stroke="#[0-9A-Fa-f]{6}"/g, 'stroke="' + COLORS.ink + '"') + '</g>' +
+      body + '</svg>';
+  }
+
+  // A region's name plate on the map: an HTML label, sized by scale (1 = normal).
+  function regionPlate(name, scale) {
+    var esc = function (t) { return String(t).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); };
+    return '<span class="sct-plate" style="font-size:' + (13 * (scale || 1)).toFixed(1) + 'px">' + esc(name) + '</span>';
+  }
+
   // Round landmark badge. size = rendered pixels. status: Active | Abandoned | Destroyed | Unknown
   function landmarkBadge(type, opts) {
     opts = opts || {};
     var size = opts.size || 36;
     var g = GLYPHS[type] || GLYPHS['Wonder'];
+    if (g.shape) return worldShape(g.shape, type, size, opts.status === 'Abandoned' || opts.status === 'Destroyed');
     var frame = COLORS.sets[g.set];
     var faded = opts.status === 'Abandoned' || opts.status === 'Destroyed';
     var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="' + size + '" height="' + size + '"' +
@@ -185,5 +222,5 @@
   }
 
   root.SayariiTrackerIcons = { COLORS: COLORS, GLYPHS: GLYPHS, glyphPaths: glyphPaths,
-    landmarkBadge: landmarkBadge, sessionPin: sessionPin, routeLink: routeLink };
+    landmarkBadge: landmarkBadge, regionPlate: regionPlate, sessionPin: sessionPin, routeLink: routeLink };
 })(typeof window !== 'undefined' ? window : this);

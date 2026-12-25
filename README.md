@@ -21,7 +21,7 @@ All content comes from a Google Sheet. Entries are sketched on the map in editor
 |---|---|
 | `tracker.js` | The file the website loads. Built from `src/`; don't edit it by hand. |
 | `src/engine.js` | Zoom, pan, full screen and grid, from the Sayarii Map Viewer v8, renamed so both can run on one page |
-| `src/icons.js` | Landmark badges (desert, jungle, urban and shared sets), session pins and the route link |
+| `src/icons.js` | Landmark badges (world, desert, jungle, urban and shared sets), region name plates, session pins and the route link |
 | `src/popup.js` | The pop-up window, safe HTML (scripts and unsafe links are removed) and date formatting |
 | `src/tracker.js` | The tracker: reads the sheet, places markers, builds the pop-ups |
 | `build.py` | Joins the `src/` files into `tracker.js`: `python3 build.py` |
@@ -57,6 +57,29 @@ Every row of the Maps tab becomes a map tab (a tab bar appears once there are tw
 ### Layers
 
 Every landmark belongs to a layer, named in the Landmarks tab's Layer column (blank = Landmarks); session stops and the route are the Sessions layer. When a map has more than one layer, a switch for each sits beside the Key button, so a visitor can hide, say, Businesses. Each place type in the Key can be tapped to hide or show that type too. The Maps tab's Hidden layers column lists layers that start switched off on that map (for example `Businesses`). A visitor's own choices are remembered in their browser for that map.
+
+### World map navigation markers and marker sizes
+
+The **world** icon set holds navigation markers for a map of the whole world, ranked like the painted map's own key:
+
+| Type | Marker | Size | Shows from zoom |
+|---|---|---|---|
+| Region | Name plate with the region's name (any English gloss in brackets is left off the plate) | | always |
+| Capital | Star | 36 px | always |
+| Major City | Diamond | 30 px | always |
+| Island | Round badge with an island | 28 px | always |
+| Town | Dot | 23 px | 2 |
+| Village | Ring | 19 px | 3 |
+
+Zoom 1 is the whole map. Towns and villages stay hidden until the map is zoomed in that far, so the full-world view shows only regions, capitals and major cities; choosing a hidden place in the Layers window zooms in far enough to show it. Every landmark (not only world markers) shows its name on hover. A world marker's Site page link opens as **Go to [place]**; links to pages on the same site open in the same tab, links elsewhere in a new tab.
+
+Three optional columns change sizes and zoom:
+
+| Tab | Column | What it does |
+|---|---|---|
+| Landmarks | Size | x-small, small, normal, large, x-large, or a number such as 1.5 (times the type's size) |
+| Landmarks | Show from zoom | Overrides the type's zoom, for example 2 to hide a ruin until zoomed in |
+| Maps | Marker size | The same words or number, applied to every marker on that map (a landmark's Size multiplies it) |
 
 ### Campaign maps and annotated maps
 

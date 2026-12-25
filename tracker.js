@@ -13,13 +13,24 @@
   var COLORS = {
     ink: '#2B2118',
     parchment: '#F4E8CC',
-    sets: { desert: '#B7772F', jungle: '#2E6B3F', urban: '#3F5A7A', shared: '#5E5568' },
+    sets: { desert: '#B7772F', jungle: '#2E6B3F', urban: '#3F5A7A', shared: '#5E5568', world: '#1E5A6E' },
     latest: '#C8361F',
     past: '#8A7A66'
   };
 
   // type label -> { set, d: [path data], fill: [path data drawn filled] }
   var GLYPHS = {
+    // World set: navigation markers for the world map, ranked like the painted map's own key
+    // (star = capital, diamond = major city, dot = town, circle = village). Region is a name plate.
+    'Region': { set: 'world', shape: 'plate', d: [] },
+    'Capital': { set: 'world', shape: 'star', d: [] },
+    'Major City': { set: 'world', shape: 'diamond', d: [] },
+    'Town': { set: 'world', shape: 'dot', d: [] },
+    'Village': { set: 'world', shape: 'ring', d: [] },
+    'Island': { set: 'world', d: [
+      'M2 18.5c1.5-1 3-1 4.5 0s3 1 4.5 0 3-1 4.5 0 3 1 4.5 0', 'M5.5 15.5c1.5-3 4-4.5 6.5-4.5s5 1.5 6.5 4.5',
+      'M12 11V5.5', 'M12 5.5c-1.8-1.6-4.2-1.4-5.5.2', 'M12 5.5c1.8-1.6 4.2-1.4 5.5.2', 'M12 5.5c-.6 2-2.2 3-3.8 3.2'] },
+
     // Desert set
     'City': { set: 'desert', d: [
       'M9 21V6h1V4.5h1.25V6h1.5V4.5H14V6h1v15',
@@ -142,11 +153,37 @@
     return out;
   }
 
+  // World-set shapes (star, diamond, dot, ring, plate), drawn in the world colour with a parchment edge.
+  function worldShape(shape, type, size, faded) {
+    var c = COLORS.sets.world, p = COLORS.parchment;
+    var body = {
+      star: '<path d="M20 3.5l4.6 10.2 11.1 1.1-8.3 7.4 2.4 10.9L20 27.4l-9.8 5.7 2.4-10.9-8.3-7.4 11.1-1.1z" fill="' + c + '" stroke="' + p + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+        '<circle cx="20" cy="19.2" r="3" fill="' + p + '"/>',
+      diamond: '<path d="M20 3.5L35.5 20 20 36.5 4.5 20z" fill="' + c + '" stroke="' + p + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+        '<path d="M20 13.5L26.5 20 20 26.5 13.5 20z" fill="' + p + '"/>',
+      dot: '<circle cx="20" cy="20" r="14" fill="' + c + '" stroke="' + p + '" stroke-width="3"/>',
+      ring: '<circle cx="20" cy="20" r="13.5" fill="' + p + '" stroke="' + c + '" stroke-width="5"/>',
+      plate: '<rect x="2" y="11" width="36" height="18" rx="3" fill="' + c + '" stroke="' + p + '" stroke-width="2"/>' +
+        '<path d="M8 20h24" stroke="' + p + '" stroke-width="2.4" stroke-linecap="round"/>'
+    }[shape];
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="' + size + '" height="' + size + '"' +
+      (faded ? ' opacity="0.6"' : '') + ' role="img" aria-label="' + type + '">' +
+      '<g transform="translate(.8 1.2)" opacity=".35">' + body.replace(/fill="#[0-9A-Fa-f]{6}"/g, 'fill="' + COLORS.ink + '"').replace(/stroke="#[0-9A-Fa-f]{6}"/g, 'stroke="' + COLORS.ink + '"') + '</g>' +
+      body + '</svg>';
+  }
+
+  // A region's name plate on the map: an HTML label, sized by scale (1 = normal).
+  function regionPlate(name, scale) {
+    var esc = function (t) { return String(t).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); };
+    return '<span class="sct-plate" style="font-size:' + (13 * (scale || 1)).toFixed(1) + 'px">' + esc(name) + '</span>';
+  }
+
   // Round landmark badge. size = rendered pixels. status: Active | Abandoned | Destroyed | Unknown
   function landmarkBadge(type, opts) {
     opts = opts || {};
     var size = opts.size || 36;
     var g = GLYPHS[type] || GLYPHS['Wonder'];
+    if (g.shape) return worldShape(g.shape, type, size, opts.status === 'Abandoned' || opts.status === 'Destroyed');
     var frame = COLORS.sets[g.set];
     var faded = opts.status === 'Abandoned' || opts.status === 'Destroyed';
     var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="' + size + '" height="' + size + '"' +
@@ -191,7 +228,7 @@
   }
 
   root.SayariiTrackerIcons = { COLORS: COLORS, GLYPHS: GLYPHS, glyphPaths: glyphPaths,
-    landmarkBadge: landmarkBadge, sessionPin: sessionPin, routeLink: routeLink };
+    landmarkBadge: landmarkBadge, regionPlate: regionPlate, sessionPin: sessionPin, routeLink: routeLink };
 })(typeof window !== 'undefined' ? window : this);
 
 /* Map engine for the Sayarii Campaign Tracker.
@@ -1178,11 +1215,16 @@
   var Icons = window.SayariiTrackerIcons;
   var Pop = window.SayariiTrackerPopup;
   var esc = Pop.esc;
-  var VERSION = '6.2.0';
+  var VERSION = '9.0.0';
   var DEFAULT_GIDS = { maps: 1, sessions: 2, encounters: 3, landmarks: 4 };
   // Where the point of a pin sits inside its drawing (fractions of its width and height).
   var PIN_TIP = { x: 0.4565, y: 0.954 };
   var PIN_SIZE = 30, BADGE_SIZE = 34;
+  // World-set markers are sized by rank, and the smaller ranks only appear once the map is zoomed in
+  // far enough (zoom 1 = the whole map). A landmark's Size and Show from zoom columns override these.
+  var TYPE_SIZE = { 'Capital': 36, 'Major City': 30, 'Town': 23, 'Village': 19, 'Island': 28 };
+  var TYPE_MIN_ZOOM = { 'Town': 2, 'Village': 3 };
+  var SIZE_WORDS = { 'x-small': 0.6, 'small': 0.8, 'normal': 1, 'medium': 1, 'large': 1.3, 'x-large': 1.6 };
   // A session's stops collapse into one pin when they would sit closer than this on screen.
   var CLUSTER_PX = 56;
   var COLORS = Icons.COLORS;
@@ -1294,6 +1336,10 @@
     '.sct-mk-landmark svg{transform-origin:50% 50%}',
     '.sct-mk:hover svg,.sct-mk:focus-visible svg,.sct-mk.sct-active svg{transform:scale(1.18)}',
     '.sct-mk:focus-visible svg{filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 3px #2B2118)}',
+    '.sct-plate{display:inline-block;font-family:Georgia,serif;font-weight:700;line-height:1;letter-spacing:.12em;text-transform:uppercase;color:#F4E8CC;background:rgba(30,90,110,.92);border:1.5px solid #F4E8CC;border-radius:4px;padding:.5em .8em;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.4);transition:transform .12s}',
+    '.sct-mk:hover .sct-plate,.sct-mk:focus-visible .sct-plate,.sct-mk.sct-active .sct-plate{transform:scale(1.08)}',
+    '.sct-mk[data-name]:hover::after,.sct-mk[data-name]:focus-visible::after{content:attr(data-name);position:absolute;left:50%;top:100%;margin-top:4px;transform:translateX(-50%);white-space:nowrap;background:rgba(43,33,24,.9);color:#F4E8CC;font:600 12px/1.3 system-ui,sans-serif;padding:3px 8px;border-radius:4px;pointer-events:none;z-index:5}',
+    '.sct-mk[data-name]:hover,.sct-mk[data-name]:focus-visible{z-index:4}',
     '.sct-notice{position:absolute;left:10px;top:52px;max-width:70%;background:rgba(29,26,22,.88);color:#fff6e4;font:13px/1.4 system-ui,sans-serif;padding:8px 10px;border-radius:6px;z-index:3}'
   ].join('');
 
@@ -1633,6 +1679,21 @@
   // landmark types in the Key, on and off; the Maps tab's Hidden layers column sets what starts off.
 
   function layerOf(l) { return String(l.layer || '').trim() || 'Landmarks'; }
+  // Size multiplier from a Size cell: a word (small, large...) or a number such as 1.5.
+  function sizeFactor(v) {
+    var t = String(v == null ? '' : v).trim().toLowerCase();
+    if (!t) return 1;
+    if (SIZE_WORDS[t]) return SIZE_WORDS[t];
+    var n = parseFloat(t);
+    return isFinite(n) && n > 0 ? Math.min(n, 4) : 1;
+  }
+  // The zoom from which a landmark shows: its Show from zoom cell, or its type's default.
+  function minZoomOf(l) {
+    var z = num(l.showfromzoom);
+    return isFinite(z) ? z : (TYPE_MIN_ZOOM[l.type] || 0);
+  }
+  // A place name without its English gloss, for name plates: "Hazina Dada (the Rich Sisters)" -> "Hazina Dada".
+  function shortName(n) { return String(n || '').replace(/\s*\(.*\)\s*$/, '').trim() || String(n || ''); }
 
   Tracker.prototype.layerList = function (v) {
     var id = mapKey(v.row), D = this.data, out = [], seen = {};
@@ -1744,9 +1805,16 @@
     this.markers = this.cur.markers = [];
     function onThisMap(o) { return (o.mapid || '').toLowerCase() === id && isFinite(num(o.x)) && isFinite(num(o.y)); }
 
+    var mapScale = sizeFactor(row.markersize);
     D.landmarks.filter(onThisMap).forEach(function (l) {
-      self.addMarker('landmark', l, Icons.landmarkBadge(l.type, { status: l.status, size: BADGE_SIZE }),
-        { x: 0.5, y: 0.5 }, (l.name || l.type) + (l.subtype ? ' (' + l.subtype + ')' : ''));
+      var k = mapScale * sizeFactor(l.size), label = (l.name || l.type) + (l.subtype ? ' (' + l.subtype + ')' : '');
+      var art = l.type === 'Region' ? Icons.regionPlate(shortName(l.name || 'Region'), k)
+        : Icons.landmarkBadge(l.type, { status: l.status, size: Math.round((TYPE_SIZE[l.type] || BADGE_SIZE) * k) });
+      var m = self.addMarker('landmark', l, art, { x: 0.5, y: 0.5 }, label);
+      m.minZoom = minZoomOf(l);
+      // The place's name shows on hover (a region's plate already shows it).
+      if (l.type !== 'Region') m.el.setAttribute('data-name', l.name || l.type);
+      if (!self.admin) m.el.removeAttribute('title');
     });
     // Earlier sessions first, so the latest pins sit on top.
     this.groups = this.cur.groups = [];
@@ -1883,8 +1951,8 @@
     if (!this.mapRow) return;
     if (mapKey(row) !== mapKey(this.mapRow)) { this.switchMap(row.mapid, [row]); return; }
     if (!this.map || !this.map.ready) return;
-    var b = this.baseSize();
-    this.map.setView({ zoom: this.map.current().zoom, px: num(row.x) / b.w, py: num(row.y) / b.h }, true);
+    var b = this.baseSize(), z = this.map.current().zoom, need = row.landmarkid !== undefined ? minZoomOf(row) : 0;
+    this.map.setView({ zoom: Math.max(z, need), px: num(row.x) / b.w, py: num(row.y) / b.h }, true);
   };
 
   function sessionLabel(n, srow) {
@@ -1957,7 +2025,12 @@
     var fv = l.firstvisitedsession;
     if (fv && isFinite(num(fv))) h += '<p class="sct-meta">First visited in <button type="button" class="sct-link" data-act="session" data-arg="' + esc(num(fv)) + '">Session ' + esc(num(fv)) + '</button></p>';
     var site = Pop.safeURL(l.sitepagelink);
-    if (site) h += '<p><a href="' + esc(site) + '" target="_blank" rel="noopener">Read more about ' + esc(l.name || 'this place') + '</a></p>';
+    if (site) {
+      var here = false;
+      try { here = new URL(site, location.href).host === location.host; } catch (e) { here = false; }
+      h += '<p><a href="' + esc(site) + '"' + (here ? '' : ' target="_blank" rel="noopener"') + '>' +
+        (Icons.GLYPHS[l.type] && Icons.GLYPHS[l.type].set === 'world' ? 'Go to ' + esc(shortName(l.name) || 'this place') + ' \u25b6' : 'Read more about ' + esc(l.name || 'this place')) + '</a></p>';
+    }
     var self = this, foot = (l.opensmaps || '').split(/[,;]/).map(function (x) { return x.trim(); })
       .filter(function (x) { return x && self.mapById(x); })
       .map(function (x) { return '<button type="button" class="sct-pbtn" data-act="map" data-arg="' + esc(x) + '">Open map: ' + esc(self.mapLabel(x)) + ' \u25b6</button>'; }).join('');
@@ -1972,12 +2045,12 @@
     if (!map || !map.ready || !this.layer) return;
     var b = this.baseSize();
     if (!(b.w > 0 && b.h > 0)) return;
-    var vw = this.mapEl.clientWidth, vh = this.mapEl.clientHeight, i, j;
+    var vw = this.mapEl.clientWidth, vh = this.mapEl.clientHeight, i, j, zoom = map.current().zoom;
     this.clusterSessions(b);
     for (i = 0; i < this.markers.length; i++) {
       var m = this.markers[i];
       if (m.stop) m.hidden = !!m.stop.hidden;
-      if (m.hidden || this.isOff(m)) { m.el.style.display = 'none'; continue; }
+      if (m.hidden || this.isOff(m) || (m.minZoom && zoom < m.minZoom - 0.001)) { m.el.style.display = 'none'; continue; }
       var p = map.toScreen(num(m.row.x) / b.w, num(m.row.y) / b.h);
       if (!m.w) { m.el.style.display = ''; m.w = m.el.offsetWidth; m.h = m.el.offsetHeight; }
       var x = p.x - m.anchor.x * m.w + (m.dx || 0), y = p.y - m.anchor.y * m.h + (m.dy || 0);
@@ -2123,9 +2196,9 @@
   // ---- Landmark ----
   Tracker.prototype.openLandmarkForm = function (item, editIndex) {
     var editing = editIndex != null, self = this;
-    var groups = { desert: [], jungle: [], urban: [], shared: [] };
+    var groups = { world: [], desert: [], jungle: [], urban: [], shared: [] };
     Object.keys(Icons.GLYPHS).forEach(function (t) { groups[Icons.GLYPHS[t].set].push(t); });
-    var typeSel = '<select name="type">' + ['desert', 'jungle', 'urban', 'shared'].map(function (g) {
+    var typeSel = '<select name="type">' + ['world', 'desert', 'jungle', 'urban', 'shared'].map(function (g) {
       return '<optgroup label="' + g.charAt(0).toUpperCase() + g.slice(1) + '">' + opts(groups[g], item.type) + '</optgroup>';
     }).join('') + '</select>';
     var others = this.mapList().filter(function (m) { return mapKey(m) !== mapKey(item); });
