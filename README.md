@@ -51,6 +51,11 @@ Optional settings on the `div`:
 | `data-zoom`, `data-center` | Starting view, as in the map viewer |
 | `data-list="false"` | Hide the session list |
 | `data-campaign` | Which campaign to show (see Campaigns) |
+| `data-maps` | Only these maps become tabs (map IDs, comma-separated), e.g. `known-world` |
+
+### One map, many pages
+
+The same map can sit on several pages with a different view on each: give each page's `div` the same `data-campaign` and `data-map`, plus its own `data-zoom` and `data-center`. The page's view wins over the Maps row's Start zoom and Start center (which stay the default for pages that set none), and the Home button returns to the page's view. Add `data-maps` to hide the other tabs. Markers live once in the sheet, so updating the map or a marker updates every page.
 
 Every row of the Maps tab becomes a map tab (a tab bar appears once there are two), in Order. Each tab opens at its home view: the row's Start zoom and Start center (as the map viewer's data-zoom and data-center: a grid cell such as F7, or percent across and down such as 62 40), or the whole map when those are blank. Max zoom works like data-max-zoom. A map with a Parent map gets a Back button; a landmark's Opens maps gives its pop-up an Open map button per map; where the route moves between maps, a "Continues on" / "From" link switches tabs. Each map has a Key showing the session colours, the travel modes and the landmark types on it.
 

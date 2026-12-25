@@ -1526,8 +1526,10 @@
     return this.mapList()[0];
   };
 
+  // Every map row, in Order; a page's data-maps (map IDs, comma-separated) limits which become tabs.
   Tracker.prototype.mapList = function () {
-    return this.data.maps.filter(function (m) { return m.mapid; })
+    var only = String(this.el.dataset.maps || '').split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
+    return this.data.maps.filter(function (m) { return m.mapid && (!only.length || only.indexOf(mapKey(m)) >= 0); })
       .sort(function (a, b) { return (num(a.order) || 999) - (num(b.order) || 999); });
   };
   Tracker.prototype.mapById = function (id) {
@@ -1608,8 +1610,11 @@
       if (row.gridinset) m.gridInset = row.gridinset;
       if (row.gridoffset) m.gridOffset = row.gridoffset;
       // Starting view and zoom limit, as the map viewer's data-zoom / data-center / data-max-zoom.
-      if (row.startzoom) m.zoom = row.startzoom;
-      if (row.startcenter) m.center = row.startcenter.replace(/\s*%/g, '');
+      // The page's own data-zoom / data-center win for the map it opens with, so one map can be
+      // embedded on several pages, each with its own view.
+      var first = !this.cur && (!d.map || d.map.toLowerCase() === mapKey(row));
+      if (row.startzoom && !(first && d.zoom)) m.zoom = row.startzoom;
+      if (row.startcenter && !(first && d.center)) m.center = row.startcenter.replace(/\s*%/g, '');
       if (row.maxzoom) m.maxZoom = row.maxzoom;
       m.alt = row.tablabel || row.mapid;
     }
