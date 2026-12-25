@@ -25,6 +25,9 @@
     'Region': { set: 'world', shape: 'plate', d: [] },
     'Capital': { set: 'world', shape: 'star', d: [] },
     'Major City': { set: 'world', shape: 'diamond', d: [] },
+    'Large Settlement': { set: 'world', shape: 'bullseye', d: [] },
+    'Floating City': { set: 'world', shape: 'floating', d: [] },
+    'Excavation City': { set: 'world', shape: 'hollow', d: [] },
     'Town': { set: 'world', shape: 'dot', d: [] },
     'Village': { set: 'world', shape: 'ring', d: [] },
     'Island': { set: 'world', d: [
@@ -162,6 +165,11 @@
       diamond: '<path d="M20 3.5L35.5 20 20 36.5 4.5 20z" fill="' + c + '" stroke="' + p + '" stroke-width="2.6" stroke-linejoin="round"/>' +
         '<path d="M20 13.5L26.5 20 20 26.5 13.5 20z" fill="' + p + '"/>',
       dot: '<circle cx="20" cy="20" r="14" fill="' + c + '" stroke="' + p + '" stroke-width="3"/>',
+      bullseye: '<circle cx="20" cy="20" r="15" fill="' + c + '" stroke="' + p + '" stroke-width="2.6"/>' +
+        '<circle cx="20" cy="20" r="8" fill="' + p + '"/><circle cx="20" cy="20" r="4" fill="' + c + '"/>',
+      floating: '<path d="M20 3.5L35.5 20 20 36.5 4.5 20z" fill="#5B3F7A" stroke="' + p + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+        '<path d="M20 12.5L27.5 20 20 27.5 12.5 20z" fill="' + p + '"/>',
+      hollow: '<path d="M20 3.5L35.5 20 20 36.5 4.5 20z" fill="' + p + '" stroke="' + c + '" stroke-width="4.5" stroke-linejoin="round"/>',
       ring: '<circle cx="20" cy="20" r="13.5" fill="' + p + '" stroke="' + c + '" stroke-width="5"/>',
       plate: '<rect x="2" y="11" width="36" height="18" rx="3" fill="' + c + '" stroke="' + p + '" stroke-width="2"/>' +
         '<path d="M8 20h24" stroke="' + p + '" stroke-width="2.4" stroke-linecap="round"/>'
@@ -1222,8 +1230,8 @@
   var PIN_SIZE = 30, BADGE_SIZE = 34;
   // World-set markers are sized by rank, and the smaller ranks only appear once the map is zoomed in
   // far enough (zoom 1 = the whole map). A landmark's Size and Show from zoom columns override these.
-  var TYPE_SIZE = { 'Capital': 36, 'Major City': 30, 'Town': 23, 'Village': 19, 'Island': 28 };
-  var TYPE_MIN_ZOOM = { 'Town': 2, 'Village': 3 };
+  var TYPE_SIZE = { 'Capital': 36, 'Major City': 30, 'Floating City': 30, 'Large Settlement': 27, 'Excavation City': 25, 'Town': 23, 'Village': 19, 'Island': 24 };
+  var TYPE_MIN_ZOOM = { 'Town': 2, 'Excavation City': 2, 'Island': 2, 'Village': 3 };
   var SIZE_WORDS = { 'x-small': 0.6, 'small': 0.8, 'normal': 1, 'medium': 1, 'large': 1.3, 'x-large': 1.6 };
   // A session's stops collapse into one pin when they would sit closer than this on screen.
   var CLUSTER_PX = 56;

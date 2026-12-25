@@ -67,7 +67,10 @@ The **world** icon set holds navigation markers for a map of the whole world, ra
 | Region | Name plate with the region's name (any English gloss in brackets is left off the plate) | | always |
 | Capital | Star | 36 px | always |
 | Major City | Diamond | 30 px | always |
-| Island | Round badge with an island | 28 px | always |
+| Floating City | Purple diamond | 30 px | always |
+| Large Settlement | Ringed dot | 27 px | always |
+| Excavation City | Hollow diamond | 25 px | 2 |
+| Island | Round badge with an island | 24 px | 2 |
 | Town | Dot | 23 px | 2 |
 | Village | Ring | 19 px | 3 |
 

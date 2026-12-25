@@ -42,8 +42,8 @@
   var PIN_SIZE = 30, BADGE_SIZE = 34;
   // World-set markers are sized by rank, and the smaller ranks only appear once the map is zoomed in
   // far enough (zoom 1 = the whole map). A landmark's Size and Show from zoom columns override these.
-  var TYPE_SIZE = { 'Capital': 36, 'Major City': 30, 'Town': 23, 'Village': 19, 'Island': 28 };
-  var TYPE_MIN_ZOOM = { 'Town': 2, 'Village': 3 };
+  var TYPE_SIZE = { 'Capital': 36, 'Major City': 30, 'Floating City': 30, 'Large Settlement': 27, 'Excavation City': 25, 'Town': 23, 'Village': 19, 'Island': 24 };
+  var TYPE_MIN_ZOOM = { 'Town': 2, 'Excavation City': 2, 'Island': 2, 'Village': 3 };
   var SIZE_WORDS = { 'x-small': 0.6, 'small': 0.8, 'normal': 1, 'medium': 1, 'large': 1.3, 'x-large': 1.6 };
   // A session's stops collapse into one pin when they would sit closer than this on screen.
   var CLUSTER_PX = 56;
