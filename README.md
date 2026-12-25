@@ -70,6 +70,7 @@ The **world** icon set holds navigation markers for a map of the whole world, ra
 | Floating City | Purple diamond | 30 px | always |
 | Large Settlement | Ringed dot | 27 px | always |
 | Excavation City | Hollow diamond | 25 px | 2 |
+| Ruins | Round badge with ruined columns | 26 px | 2 |
 | Island | Round badge with an island | 24 px | 2 |
 | Town | Dot | 23 px | 2 |
 | Village | Ring | 19 px | 3 |

@@ -28,6 +28,9 @@
     'Large Settlement': { set: 'world', shape: 'bullseye', d: [] },
     'Floating City': { set: 'world', shape: 'floating', d: [] },
     'Excavation City': { set: 'world', shape: 'hollow', d: [] },
+    'Ruins': { set: 'world', d: [
+      'M2.5 21h19', 'M4.5 21V8.5', 'M8.5 21V8.5', 'M3.2 8.5h6.6', 'M3.8 8.5V6.6h5.4v1.9',
+      'M12 21v-6.5l1.4-1.2 1 1.4 1.5-1.2V21', 'M17.5 21V10.5l1.3-1 .9 1.2 1.3-.8V21', 'M11 18h5', 'M16.8 15.5h4.4'] },
     'Town': { set: 'world', shape: 'dot', d: [] },
     'Village': { set: 'world', shape: 'ring', d: [] },
     'Island': { set: 'world', d: [
@@ -1230,8 +1233,8 @@
   var PIN_SIZE = 30, BADGE_SIZE = 34;
   // World-set markers are sized by rank, and the smaller ranks only appear once the map is zoomed in
   // far enough (zoom 1 = the whole map). A landmark's Size and Show from zoom columns override these.
-  var TYPE_SIZE = { 'Capital': 36, 'Major City': 30, 'Floating City': 30, 'Large Settlement': 27, 'Excavation City': 25, 'Town': 23, 'Village': 19, 'Island': 24 };
-  var TYPE_MIN_ZOOM = { 'Town': 2, 'Excavation City': 2, 'Island': 2, 'Village': 3 };
+  var TYPE_SIZE = { 'Capital': 36, 'Major City': 30, 'Floating City': 30, 'Large Settlement': 27, 'Excavation City': 25, 'Ruins': 26, 'Town': 23, 'Village': 19, 'Island': 24 };
+  var TYPE_MIN_ZOOM = { 'Town': 2, 'Excavation City': 2, 'Ruins': 2, 'Island': 2, 'Village': 3 };
   var SIZE_WORDS = { 'x-small': 0.6, 'small': 0.8, 'normal': 1, 'medium': 1, 'large': 1.3, 'x-large': 1.6 };
   // A session's stops collapse into one pin when they would sit closer than this on screen.
   var CLUSTER_PX = 56;

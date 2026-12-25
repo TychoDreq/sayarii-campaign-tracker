@@ -22,6 +22,9 @@
     'Large Settlement': { set: 'world', shape: 'bullseye', d: [] },
     'Floating City': { set: 'world', shape: 'floating', d: [] },
     'Excavation City': { set: 'world', shape: 'hollow', d: [] },
+    'Ruins': { set: 'world', d: [
+      'M2.5 21h19', 'M4.5 21V8.5', 'M8.5 21V8.5', 'M3.2 8.5h6.6', 'M3.8 8.5V6.6h5.4v1.9',
+      'M12 21v-6.5l1.4-1.2 1 1.4 1.5-1.2V21', 'M17.5 21V10.5l1.3-1 .9 1.2 1.3-.8V21', 'M11 18h5', 'M16.8 15.5h4.4'] },
     'Town': { set: 'world', shape: 'dot', d: [] },
     'Village': { set: 'world', shape: 'ring', d: [] },
     'Island': { set: 'world', d: [
