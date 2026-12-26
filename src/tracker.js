@@ -35,7 +35,7 @@
   var Icons = window.SayariiTrackerIcons;
   var Pop = window.SayariiTrackerPopup;
   var esc = Pop.esc;
-  var VERSION = '16.0.0';
+  var VERSION = '17.0.0';
   var DEFAULT_GIDS = { maps: 1, sessions: 2, encounters: 3, landmarks: 4 };
   // Where the point of a pin sits inside its drawing (fractions of its width and height).
   var PIN_TIP = { x: 0.4565, y: 0.954 };
@@ -76,6 +76,13 @@
     '.sct-main.sct-has-tabs>.sct-root{border-top-left-radius:0}',
     '.sct-trail{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin:0 0 8px;font:600 14px/1.5 system-ui,sans-serif;color:#2B2118}',
     '.sct-trail:empty{display:none}',
+    '.sct-head{display:flex;align-items:flex-start;gap:10px}',
+    '.sct-head .sct-trail{flex:1 1 auto;min-width:0}',
+    '.sct-showall{display:none;flex:none;margin:-3px 14px 6px auto;border:1px solid rgba(43,33,24,.3);background:#2B2118;color:#F4E8CC;font:600 12px/1 system-ui,sans-serif;padding:6px 10px;border-radius:5px;cursor:pointer}',
+    '.sct-showall:hover{background:#4A3B2C}',
+    '.sct-cleared .sct-showall{display:block}',
+    '.sct-wide .sct-trail:empty+.sct-showall{margin-top:2px}',
+    '.sct-wide .sct-has-tabs .sct-trail:empty+.sct-showall{position:absolute;right:0;top:0;z-index:2}',
     '.sct-tracker .sct-trail a,.sct-trail button{color:#8E2A17;text-decoration:underline;text-underline-offset:2px;background:none;border:0;padding:0;font:inherit;cursor:pointer}',
     '.sct-tracker .sct-trail a:hover,.sct-trail button:hover{color:#5E1A0D}',
     '.sct-trail i{font-style:normal;color:#7A6A58}',
@@ -287,7 +294,17 @@
     this.trailEl = document.createElement('nav');
     this.trailEl.className = 'sct-trail';
     this.trailEl.setAttribute('aria-label', 'Map trail');
-    this.main.appendChild(this.trailEl);
+    // The row above the map: the trail and, while everything is hidden, Show all at the right-hand
+    // end, where the side window's Hide all was.
+    this.headEl = document.createElement('div');
+    this.headEl.className = 'sct-head';
+    this.headEl.appendChild(this.trailEl);
+    var showAll = document.createElement('button'), me = this;
+    showAll.type = 'button'; showAll.className = 'sct-showall'; showAll.textContent = 'Show all';
+    showAll.title = 'Bring back the markers and the side window';
+    showAll.addEventListener('click', function () { me.setCleared(false); });
+    this.headEl.appendChild(showAll);
+    this.main.appendChild(this.headEl);
     this.main.appendChild(this.tabsEl);
     el.appendChild(this.main);
     this.views = {};
@@ -605,7 +622,7 @@
     }
     var key = this.keyPanel(v), layers = this.layerList(v);
     var side = this.el.dataset.list !== 'false' && layers.length > 0;
-    if (side) button('sct-showside', this.isAnnotated(row) ? 'Show layers' : 'Show sessions', function () { self.setCleared(false); });
+    if (side) button('sct-showside', 'Show all', function () { self.setCleared(false); });
     if (!key && layers.length < 2 && !side) return;
     var bar = document.createElement('div');
     bar.className = 'sct-mapbar';
@@ -1288,7 +1305,7 @@
     if (!this.edBar) {
       this.edBar = document.createElement('div');
       this.edBar.className = 'sct-edbar';
-      this.main.insertBefore(this.edBar, this.trailEl);
+      this.main.insertBefore(this.edBar, this.headEl);
       this.edRow = document.createElement('div');
       this.edRow.className = 'sct-ed-row';
       this.edBar.appendChild(this.edRow);

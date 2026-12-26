@@ -38,7 +38,7 @@ The page holds one `div` and loads `tracker.js`. `data-sheet` is the sheet's **P
      data-campaign="kusahaulika"
      data-sheet="https://docs.google.com/spreadsheets/d/e/2PACX-1vRlv0WdayLN_yUWgJvDIR9QEdrf5ilagscVjWAmIhf8cHJwh92aHvxsHglEsL9eCRPVn4N2o3m2lFi2/pub"
      data-height="640px"></div>
-<script src="https://cdn.jsdelivr.net/gh/TychoDreq/sayarii-campaign-tracker@v16/tracker.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/TychoDreq/sayarii-campaign-tracker@v17/tracker.js"></script>
 ```
 
 Optional settings on the `div`:
@@ -132,7 +132,7 @@ Going down, a landmark's Site page link opens the next page. Every link opens at
 
 ### Hide all
 
-**Hide all**, on the map and at the top of the side window, closes the side window (Layers or Sessions) and hides every marker and route, leaving the bare map at full width. **Show layers** (or **Show sessions**) brings everything back as it was. It lasts until the visitor leaves the page.
+**Hide all**, on the map and at the top of the side window, closes the side window (Layers or Sessions) and hides every marker and route, leaving the bare map at full width. **Show all**, above the map at the right (where the side window's Hide all was) and on the map itself, brings everything back as it was. It lasts until the visitor leaves the page.
 
 ### Campaign maps and annotated maps
 
