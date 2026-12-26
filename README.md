@@ -132,7 +132,7 @@ Editor mode turns on when the page also holds this marker, placed in a Concrete 
 
 `data-tracker` matches the tracker's own `data-tracker` (leave it out to cover every tracker on the page). In editor mode:
 
-- **Setup bar** on each map, worded for the Maps tab: Copy gives Start zoom and Start center separated by a tab, so one paste fills both cells.
+- **Start zoom and Start center** of the view showing, in the editor bar under Editor mode: Copy gives both separated by a tab, so one paste fills both cells.
 - **Click the map** for its Map ID, X and Y (Copy X Y pastes into a row's X and Y cells), plus **+ Stop** and **+ Landmark**.
 - **+ Stop / + Landmark** open a short panel with the map and position filled in: session and stop number (suggested), encounter type, travel mode, linked landmark, NPCs, notes in shorthand, an image link or "suggest an image prompt". Landmarks take a name idea, type, status, Opens maps, first visit and notes.
 - **Session details** (editor bar): session number, date played, title idea, characters present, notes, images, recap link.

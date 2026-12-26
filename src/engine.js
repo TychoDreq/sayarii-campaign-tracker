@@ -293,6 +293,7 @@
     this.el.appendChild(cross);
     var bar = document.createElement('div');
     bar.className = 'sct-setup';
+    this.setupBar = bar;
     this.setupText = document.createElement('span');
     this.setupCode = document.createElement('code');
     this.setupWarn = document.createElement('span');
@@ -497,13 +498,8 @@
       notes.push('Grid inset as percentages (works with a mobile copy too): data-grid-inset="' +
         r3(a.x0 * 100) + '% ' + r3(a.y0 * 100) + '% ' + r3((1 - a.x1) * 100) + '% ' + r3((1 - a.y1) * 100) + '%"');
     }
-    if (notes.length || this.tooBig) {
+    if (notes.length) {
       this.setupWarn.textContent = notes.join(' ');
-      this.setupWarn.style.display = '';
-    }
-    if (this.tooBig) {
-      this.setupWarn.textContent = (notes.length ? notes.join(' ') + ' ' : '') + 'Warning: this image is ' + this.nw + ' \u00d7 ' + this.nh + ' px (' +
-        round1(this.nw * this.nh / 1e6) + ' MP). Over about 40 MP may struggle on phones and tablets; add a smaller data-src-mobile copy.';
       this.setupWarn.style.display = '';
     }
   };

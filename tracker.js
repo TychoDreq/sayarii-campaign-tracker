@@ -537,6 +537,7 @@
     this.el.appendChild(cross);
     var bar = document.createElement('div');
     bar.className = 'sct-setup';
+    this.setupBar = bar;
     this.setupText = document.createElement('span');
     this.setupCode = document.createElement('code');
     this.setupWarn = document.createElement('span');
@@ -741,13 +742,8 @@
       notes.push('Grid inset as percentages (works with a mobile copy too): data-grid-inset="' +
         r3(a.x0 * 100) + '% ' + r3(a.y0 * 100) + '% ' + r3((1 - a.x1) * 100) + '% ' + r3((1 - a.y1) * 100) + '%"');
     }
-    if (notes.length || this.tooBig) {
+    if (notes.length) {
       this.setupWarn.textContent = notes.join(' ');
-      this.setupWarn.style.display = '';
-    }
-    if (this.tooBig) {
-      this.setupWarn.textContent = (notes.length ? notes.join(' ') + ' ' : '') + 'Warning: this image is ' + this.nw + ' \u00d7 ' + this.nh + ' px (' +
-        round1(this.nw * this.nh / 1e6) + ' MP). Over about 40 MP may struggle on phones and tablets; add a smaller data-src-mobile copy.';
       this.setupWarn.style.display = '';
     }
   };
@@ -1210,7 +1206,7 @@
 
    Editor mode: on when the page also holds (normally in an HTML block only administrators can see)
      <div class="sayarii-tracker-admin" hidden data-tracker="campaign"></div>
-   Every map then shows the setup bar (for Start zoom / Start center), a click on the map shows its
+   The editor bar then shows the map's Start zoom / Start center to copy, a click on the map shows its
    Map ID, X and Y with Copy and + Stop / + Landmark, markers show their X and Y on hover, and
    unpublished rows show as faded drafts. Stops, landmarks and session details collect into a
    brief to paste into a chat with Claude, who writes the rows into the sheet.
@@ -1303,6 +1299,10 @@
     '.sct-draftnote{display:inline-block;font:700 11px system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;background:#C8361F;color:#fff;border-radius:4px;padding:2px 8px;margin:0 0 8px}',
     '.sct-edbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;background:#2B2118;color:#F4E8CC;font:13px/1.3 system-ui,sans-serif;padding:8px 10px;border-radius:8px;margin-bottom:8px}',
     '.sct-edbar span{flex:1 1 auto;color:#d8c9a8}',
+    '.sct-ed-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;flex:1 1 100%}',
+    '.sct-edbar .sct-setup{position:static;flex:1 1 100%;background:none;padding:0;border-radius:0;gap:6px 10px}',
+    '.sct-edbar .sct-setup>span:first-child{flex:0 1 auto;font-variant-numeric:tabular-nums}',
+    '.sct-edbar .sct-setup code{display:none}',
     '.sct-edbar button{border:0;border-radius:5px;background:#4A3B2C;color:#F4E8CC;font:600 13px system-ui,sans-serif;padding:6px 12px;cursor:pointer}',
     '.sct-edbar .sct-ed-main{background:#f3d9a4;color:#2B2118}',
     '.sct-pick-box .sct-pick-add{background:#C8361F;color:#fff}',
@@ -1316,7 +1316,7 @@
     '.sct-pop .sct-brief-text{width:100%;box-sizing:border-box;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace!important;background:#fffaf0;border:1px solid rgba(43,33,24,.3);border-radius:6px;padding:8px;margin-top:8px}',
     '.sct-pick{position:absolute;left:0;top:0;z-index:3;pointer-events:none}',
     '.sct-pick-dot{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;border:2px solid #fff;background:#C8361F;box-shadow:0 0 0 1px #2B2118}',
-    '.sct-pick-box{position:absolute;left:12px;top:-16px;pointer-events:auto;background:rgba(29,26,22,.93);color:#fff6e4;font:13px/1.4 system-ui,sans-serif;padding:8px 10px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.4);display:flex;align-items:center;gap:10px}',
+    '.sct-pick-box{position:absolute;left:12px;top:-16px;pointer-events:auto;background:rgba(29,26,22,.93);color:#fff6e4;font:13px/1.4 system-ui,sans-serif;padding:8px 10px;border-radius:6px;width:max-content;box-sizing:border-box;box-shadow:0 2px 8px rgba(0,0,0,.4);display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}',
     '.sct-pick-box code{font:12px ui-monospace,Menlo,Consolas,monospace;color:#f3d9a4}',
     '.sct-pick-box button{border:0;border-radius:4px;background:#f3d9a4;color:#2b2118;font:600 12px system-ui,sans-serif;padding:5px 10px;cursor:pointer}',
     '.sct-pick-box .sct-pick-x{background:transparent;color:#fff6e4;padding:2px 4px;font-size:15px}',
@@ -1613,6 +1613,7 @@
     else v = this.buildMap(row);
     this.renderTabs();
     this.renderTrail();
+    this.placeSetup();
     this.renderSide();
     if (focus && focus.length) {
       if (v.map.ready && v.map.placed) this.zoomTo(focus); else v.focus = focus;
@@ -2195,7 +2196,7 @@
 
   Tracker.prototype.editorSetup = function (v) {
     var self = this;
-    // Setup bar worded for the Maps tab; Copy gives "zoom<tab>center", so one paste fills both columns.
+    // Start zoom / Start center, worded for the Maps tab; Copy gives "zoom<tab>center", so one paste fills both columns.
     v.map.setupFormat = function (z, x, y, cell) {
       var c = x + ',' + y;
       return { text: 'Start zoom ' + z + ' \u00b7 Start center ' + c + (cell ? ' (' + cell + ')' : ''), code: z + '\t' + c };
@@ -2251,7 +2252,10 @@
     if (!this.edBar) {
       this.edBar = document.createElement('div');
       this.edBar.className = 'sct-edbar';
-      this.main.insertBefore(this.edBar, this.tabsEl);
+      this.main.insertBefore(this.edBar, this.trailEl);
+      this.edRow = document.createElement('div');
+      this.edRow.className = 'sct-ed-row';
+      this.edBar.appendChild(this.edRow);
       this.edBar.addEventListener('click', function (e) {
         var a = e.target.closest('[data-ed]');
         if (!a) return;
@@ -2263,8 +2267,18 @@
     if (c.session) parts.push('session details');
     if (c.stops) parts.push(c.stops + (c.stops === 1 ? ' stop' : ' stops'));
     if (c.landmarks) parts.push(c.landmarks + (c.landmarks === 1 ? ' landmark' : ' landmarks'));
-    this.edBar.innerHTML = '<strong>Editor mode</strong><span>Brief: ' + (parts.length ? esc(parts.join(', ')) : 'empty \u2014 click the map to add a stop or landmark') + '</span>' +
+    this.edRow.innerHTML = '<strong>Editor mode</strong><span>Brief: ' + (parts.length ? esc(parts.join(', ')) : 'empty \u2014 click the map to add a stop or landmark') + '</span>' +
       '<button type="button" data-ed="session">Session details</button><button type="button" data-ed="brief" class="sct-ed-main">Brief' + (parts.length ? ' (' + (c.session + c.stops + c.landmarks) + ')' : '') + '</button>';
+    this.placeSetup();
+  };
+
+  // The shown map's Start zoom / Start center and its Copy button sit in the editor bar, under
+  // "Editor mode", so nothing covers the bottom of the map.
+  Tracker.prototype.placeSetup = function () {
+    if (!this.edBar) return;
+    var bar = this.map && this.map.setupBar, old = this.edBar.querySelector('.sct-setup');
+    if (old && old !== bar) this.edBar.removeChild(old);
+    if (bar && bar !== old) this.edBar.appendChild(bar);
   };
 
   Tracker.prototype.nextSession = function () {
@@ -2562,9 +2576,18 @@
     if (!v.pickEl || !v.pick) return;
     var p = v.map.toScreen(v.pick.fx, v.pick.fy), box = v.pickEl.querySelector('.sct-pick-box');
     v.pickEl.style.transform = 'translate(' + Math.round(p.x) + 'px,' + Math.round(p.y) + 'px)';
-    // Keep the box on screen: flip it to the left of the spot near the right edge.
-    var vw = v.mapEl.clientWidth;
-    box.style.left = p.x + 12 + box.offsetWidth > vw - 50 ? (-12 - box.offsetWidth) + 'px' : '12px';
+    // Keep the box inside the map: right of the spot, else left of it, else above (or below) it.
+    var vw = v.mapEl.clientWidth, vh = v.mapEl.clientHeight;
+    box.style.maxWidth = (vw - 12) + 'px';
+    var w = box.offsetWidth, h = box.offsetHeight, left = 12, top = -16;
+    if (p.x + 12 + w > vw - 50) left = -12 - w;
+    if (p.x + left < 6) {
+      left = Math.max(6, Math.min(vw - 6 - w, p.x - w / 2)) - p.x;
+      top = p.y - 14 - h >= 6 ? -14 - h : 14;
+    }
+    top = Math.max(6 - p.y, Math.min(top, vh - 6 - h - p.y));
+    box.style.left = Math.round(left) + 'px';
+    box.style.top = Math.round(top) + 'px';
   };
 
   function copyText(text, done) {
