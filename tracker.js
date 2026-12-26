@@ -1226,7 +1226,7 @@
   var Icons = window.SayariiTrackerIcons;
   var Pop = window.SayariiTrackerPopup;
   var esc = Pop.esc;
-  var VERSION = '13.0.0';
+  var VERSION = '14.0.0';
   var DEFAULT_GIDS = { maps: 1, sessions: 2, encounters: 3, landmarks: 4 };
   // Where the point of a pin sits inside its drawing (fractions of its width and height).
   var PIN_TIP = { x: 0.4565, y: 0.954 };
@@ -1238,6 +1238,7 @@
   var SIZE_WORDS = { 'x-small': 0.6, 'small': 0.8, 'normal': 1, 'medium': 1, 'large': 1.3, 'x-large': 1.6 };
   // A session's stops collapse into one pin when they would sit closer than this on screen.
   var CLUSTER_PX = 56;
+  var HIDE_ALL = '<button type="button" class="sct-hideall" data-act="hideall" title="Close this window and hide every marker">Hide all \u2715</button>';
   var COLORS = Icons.COLORS;
   // Route dash pattern by the travel mode of the stop the segment leads to.
   // Older names (Sand-ship, Sea ship, River boat, Cadence airship) still draw, as their nearest match.
@@ -1260,6 +1261,18 @@
     '.sct-tab:hover{background:#EAD9B6}',
     '.sct-tab.sct-on{background:#1d1a16;color:#F4E8CC;box-shadow:none}',
     '.sct-main.sct-has-tabs>.sct-root{border-top-left-radius:0}',
+    '.sct-trail{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin:0 0 8px;font:600 14px/1.5 system-ui,sans-serif;color:#2B2118}',
+    '.sct-trail:empty{display:none}',
+    '.sct-tracker .sct-trail a,.sct-trail button{color:#8E2A17;text-decoration:underline;text-underline-offset:2px;background:none;border:0;padding:0;font:inherit;cursor:pointer}',
+    '.sct-tracker .sct-trail a:hover,.sct-trail button:hover{color:#5E1A0D}',
+    '.sct-trail i{font-style:normal;color:#7A6A58}',
+    '.sct-side-top h3{display:flex;align-items:center;justify-content:space-between;gap:8px}',
+    '.sct-list-panel .sct-hideall{flex:none;border:1px solid rgba(43,33,24,.3);background:#fffaf0;color:#2B2118;font:600 12px/1 system-ui,sans-serif;padding:6px 9px;border-radius:5px;cursor:pointer}',
+    '.sct-list-panel .sct-hideall:hover{background:#fff}',
+    '.sct-showside{display:none;left:10px;bottom:10px}',
+    '.sct-cleared .sct-showside{display:block}',
+    '.sct-cleared .sct-mapbar,.sct-cleared .sct-key{display:none!important}',
+    '.sct-admin .sct-showside{bottom:auto;top:10px;left:auto;right:56px}',
     '.sct-routelink{display:inline-flex;align-items:center;gap:6px;font:700 12px system-ui,sans-serif;color:#F4E8CC;background:#2B2118;border:2px solid #F4E8CC;border-radius:14px;padding:4px 10px 4px 8px;box-shadow:0 1px 3px rgba(0,0,0,.35);white-space:nowrap}',
     '.sct-mk-link:hover .sct-routelink,.sct-mk-link:focus-visible .sct-routelink{background:#4A3B2C}',
     '.sct-onmap{position:absolute;z-index:2;border:0;border-radius:6px;background:rgba(255,250,240,.92);color:#2b2118;font:600 13px system-ui,sans-serif;padding:8px 12px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.35)}',
@@ -1430,6 +1443,10 @@
     this.tabsEl = document.createElement('div');
     this.tabsEl.className = 'sct-tabs';
     this.tabsEl.setAttribute('role', 'tablist');
+    this.trailEl = document.createElement('nav');
+    this.trailEl.className = 'sct-trail';
+    this.trailEl.setAttribute('aria-label', 'Map trail');
+    this.main.appendChild(this.trailEl);
     this.main.appendChild(this.tabsEl);
     el.appendChild(this.main);
     this.views = {};
@@ -1450,6 +1467,7 @@
     else window.addEventListener('resize', wide);
 
     var urls = this.sources();
+    this.landOnMap();
     if (urls) this.loadSheet(urls);
     else this.buildMap(null);   // no sheet: a plain map from data-src
   }
@@ -1497,6 +1515,7 @@
       // Published rows for visitors; in editor mode unpublished rows come too, marked as drafts.
       function keep(o) { o._draft = !published(o); return !o._draft || !!self.admin; }
       var maps = res[0].filter(inCamp(true));
+      self.allMaps = res[0];   // every map, any campaign: the trail climbs across pages
       self.data = { maps: maps, sessions: res[1].filter(inCamp(false)).filter(keep),
         encounters: res[2].filter(inCamp(false)).filter(keep), landmarks: res[3].filter(inCamp(true)).concat(linkedLandmarks(maps, res[3])).filter(keep) };
       self.notice(self.failed ? 'Could not read: ' + self.failed.join(', ') + '. Check the sheet is published to the web.' : '');
@@ -1504,6 +1523,7 @@
       if (self.admin) self.briefLoad();
       self.buildMap(self.pickMap());
       self.renderTabs();
+      self.renderTrail();
       if (self.admin) self.renderEdBar();
       if (self.el.dataset.list !== 'false') self.buildList();
     });
@@ -1593,6 +1613,7 @@
     }
     else v = this.buildMap(row);
     this.renderTabs();
+    this.renderTrail();
     this.renderSide();
     if (focus && focus.length) {
       if (v.map.ready && v.map.placed) this.zoomTo(focus); else v.focus = focus;
@@ -1619,6 +1640,79 @@
       b.addEventListener('click', function () { self.switchMap(r.mapid); });
       self.tabsEl.appendChild(b);
     });
+  };
+
+  // ---------- Trail and links between pages ----------
+  // The trail above a map leads back up: Known World > Bara Kusini > Kathira > Chuo Kikuu. It follows the
+  // Maps tab's Parent map column, across campaigns; each step links to that map's Site page link, or
+  // switches tabs when the map belongs to this page.
+
+  // The page number in a permanent address (index.php?cID=440), or ''.
+  function pageNo(url) { var m = /[?&]cID=(\d+)/.exec(String(url || '')); return m ? m[1] : ''; }
+  function isThisPage(url) { var n = pageNo(url); return !!n && String(window.CCM_CID || pageNo(location.search)) === n; }
+  function sameSite(url) { try { return new URL(url, location.href).host === location.host; } catch (e) { return false; } }
+  // Links within the site open the next page at its map (see landOnMap).
+  function toMap(url) { return sameSite(url) && url.indexOf('#') < 0 ? url + '#map' : url; }
+
+  Tracker.prototype.trail = function () {
+    var all = this.allMaps || [], row = this.mapRow, out = [], seen = {};
+    function find(id) {
+      id = String(id || '').trim().toLowerCase();
+      return id ? all.filter(function (m) { return mapKey(m) === id; })[0] : null;
+    }
+    // A map with no parent of its own (a painted map, or the world map zoomed in on a region's page)
+    // takes the place of the map this page belongs to.
+    if (row && !find(row.parentmap)) row = all.filter(function (m) { return isThisPage(m.sitepagelink); })[0] || row;
+    while (row && !seen[mapKey(row)]) { seen[mapKey(row)] = 1; out.unshift(row); row = find(row.parentmap); }
+    return out;
+  };
+
+  Tracker.prototype.renderTrail = function () {
+    var self = this, steps = this.trail(), box = this.trailEl;
+    box.innerHTML = '';
+    if (steps.length < 2) return;
+    steps.forEach(function (r, i) {
+      var text = r.trailname || shortName(r.tablabel || r.mapid), url = Pop.safeURL(r.sitepagelink), el;
+      if (i) { el = document.createElement('i'); el.textContent = '\u203a'; el.setAttribute('aria-hidden', 'true'); box.appendChild(el); }
+      if (i === steps.length - 1) { el = document.createElement('span'); el.setAttribute('aria-current', 'page'); }
+      else if ((!url || isThisPage(url)) && self.mapById(r.mapid)) { el = document.createElement('button'); el.type = 'button'; el.addEventListener('click', function () { self.switchMap(r.mapid); }); }
+      else if (url) { el = document.createElement('a'); el.href = toMap(url); }
+      else el = document.createElement('span');
+      el.textContent = text;
+      if (r.tablabel && r.tablabel !== text) el.title = r.tablabel;
+      box.appendChild(el);
+    });
+  };
+
+  // An address ending in #map opens the page at its map. The page above it can still grow while images
+  // load, so the position is corrected until everything has loaded or the visitor moves the page.
+  Tracker.prototype.landOnMap = function () {
+    if (location.hash !== '#map' || document.querySelector('.sayarii-tracker') !== this.el) return;
+    var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    if (nav && nav.type === 'back_forward') return;   // Back returns to where the visitor was
+    var el = this.el, stop = false, n = 0;
+    el.style.scrollMarginTop = '90px';   // clear of the site's fixed header
+    function go() { if (!stop) el.scrollIntoView({ block: 'start' }); }
+    ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (t) {
+      window.addEventListener(t, function () { stop = true; }, { passive: true, once: true, capture: true });
+    });
+    go();
+    window.addEventListener('load', function () { setTimeout(go, 50); });
+    var t = setInterval(function () { go(); if (stop || ++n >= 8) clearInterval(t); }, 300);
+  };
+
+  // ---------- Hide all: a clear map ----------
+  // Closes the side window and hides every marker and route on all of this tracker's maps. The layer
+  // switches are left as they were, so showing them again restores the same view. It lasts for the visit
+  // to the page only: the next map a visitor opens shows its markers.
+  Tracker.prototype.setCleared = function (on) {
+    this.cleared = !!on;
+    this.el.classList.toggle('sct-cleared', this.cleared);
+    this.renderSide();
+    if (this.fitSide) this.fitSide();
+    if (this.map) { this.map.resize(); if (this.map.draw) this.map.draw(); else this.position(); }
+    var b = this.cur && this.cur.mapEl.querySelector(on ? '.sct-showside' : '.sct-hidebtn');
+    if (b) b.focus({ preventScroll: true });
   };
 
   Tracker.prototype.buildMap = function (row) {
@@ -1688,7 +1782,9 @@
       button('sct-back', '\u25c0 ' + this.mapLabel(row.parentmap), function () { self.switchMap(row.parentmap); });
     }
     var key = this.keyPanel(v), layers = this.layerList(v);
-    if (!key && layers.length < 2) return;
+    var side = this.el.dataset.list !== 'false' && layers.length > 0;
+    if (side) button('sct-showside', this.isAnnotated(row) ? 'Show layers' : 'Show sessions', function () { self.setCleared(false); });
+    if (!key && layers.length < 2 && !side) return;
     var bar = document.createElement('div');
     bar.className = 'sct-mapbar';
     bar.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
@@ -1703,6 +1799,11 @@
       btn.setAttribute('aria-expanded', 'false');
       key.style.display = 'none';
       v.mapEl.appendChild(key);
+    }
+    if (side) {
+      var hide = button('sct-hidebtn', 'Hide all', function () { self.setCleared(true); });
+      hide.title = 'Clear the map: hide every marker and close the side window';
+      bar.appendChild(hide);
     }
     // One switch per layer when there is more than one: Sessions, then the Landmarks tab's layers.
     if (layers.length > 1 && !(this.isAnnotated(v.row) && this.el.dataset.list !== 'false')) {
@@ -1789,6 +1890,7 @@
   Tracker.prototype.isOff = function (m) {
     var v = this.cur;
     if (!v || !v.off) return false;
+    if (this.cleared && m.kind !== 'briefstop' && m.kind !== 'brieflm') return true;
     if (m.kind === 'landmark') return !!(v.off[layerOf(m.row)] || v.offTypes[m.row.type]);
     if (m.kind === 'stop' || m.kind === 'cluster' || m.kind === 'link') return !!v.off.Sessions;
     return false;
@@ -2072,10 +2174,10 @@
     var fv = l.firstvisitedsession;
     if (fv && isFinite(num(fv))) h += '<p class="sct-meta">First visited in <button type="button" class="sct-link" data-act="session" data-arg="' + esc(num(fv)) + '">Session ' + esc(num(fv)) + '</button></p>';
     var site = Pop.safeURL(l.sitepagelink);
-    if (site) {
-      var here = false;
-      try { here = new URL(site, location.href).host === location.host; } catch (e) { here = false; }
-      h += '<p><a href="' + esc(site) + '"' + (here ? '' : ' target="_blank" rel="noopener"') + '>' +
+    // A link to the page the map is already on is left out.
+    if (site && !isThisPage(site)) {
+      var here = sameSite(site);
+      h += '<p><a href="' + esc(toMap(site)) + '"' + (here ? '' : ' target="_blank" rel="noopener"') + '>' +
         (Icons.GLYPHS[l.type] && Icons.GLYPHS[l.type].set === 'world' ? 'Go to ' + esc(shortName(l.name) || 'this place') + ' \u25b6' : 'Read more about ' + esc(l.name || 'this place')) + '</a></p>';
     }
     var self = this, foot = (l.opensmaps || '').split(/[,;]/).map(function (x) { return x.trim(); })
@@ -2551,7 +2653,7 @@
   Tracker.prototype.drawRoute = function (ctx) {
     var map = this.map, b = this.baseSize();
     if (!this.data || !this.mapRow || !(b.w > 0)) return;
-    if (this.cur && this.cur.off && this.cur.off.Sessions) return;
+    if (this.cleared || (this.cur && this.cur.off && this.cur.off.Sessions)) return;
     var id = this.mapRow.mapid.toLowerCase(), self = this;
     var E = this.data.encounters.filter(function (e) { return isFinite(num(e.x)) && isFinite(num(e.y)); });
     if (E.length < 2) return;
@@ -2613,6 +2715,7 @@
         if (a === 'stop') self.showStop(+arg, true);
         else if (a === 'session') self.showSession(arg);
         else if (a === 'place') self.showPlace(self.data.landmarks[+arg]);
+        else if (a === 'hideall') self.setCleared(true);
         else if (a === 'layer') { var v = self.cur; v.off[arg] = !v.off[arg]; self.layersChanged(v); }
         else if (a === 'expand') {
           var lay = act.closest('.sct-lay'), open = !lay.classList.contains('sct-open');
@@ -2649,8 +2752,8 @@
     // Nothing to list (an annotated map with no layers, or a campaign with no sessions yet):
     // no side window at all, and the map takes the full width.
     var empty = mode === 'layers' ? !this.layerList(this.cur).length : !this.sessionNumbers().length;
-    this.listEl.style.display = empty ? 'none' : '';
-    this.el.classList.toggle('sct-noside', empty);
+    this.listEl.style.display = empty || this.cleared ? 'none' : '';
+    this.el.classList.toggle('sct-noside', empty || !!this.cleared);
     if (empty) { this.sideMode = null; return; }
     if (this.sideMode === mode && mode === 'sessions') return;   // the session list is the same on every tab
     this.sideMode = mode;
@@ -2659,7 +2762,7 @@
   };
 
   Tracker.prototype.sessionsHTML = function () {
-    var self = this, nums = this.sessionNumbers().slice().reverse(), h = '<h3>Sessions</h3>';
+    var self = this, nums = this.sessionNumbers().slice().reverse(), h = '<div class="sct-side-top"><h3>Sessions' + HIDE_ALL + '</h3></div>';
     nums.forEach(function (n) {
       var srow = self.sessionRow(n) || {}, stops = self.stopsOf(n);
       var color = n === self.latest ? COLORS.latest : COLORS.past;
@@ -2680,7 +2783,7 @@
   Tracker.prototype.layersHTML = function (v) {
     var self = this, id = mapKey(v.row), D = this.data, names = this.layerList(v);
     var lms = D.landmarks.filter(function (l) { return mapKey(l) === id && isFinite(num(l.x)) && isFinite(num(l.y)); });
-    var h = '<div class="sct-side-top"><h3>Layers</h3>' +
+    var h = '<div class="sct-side-top"><h3>Layers' + HIDE_ALL + '</h3>' +
       (lms.length > 8 ? '<input type="search" class="sct-lay-search" placeholder="Find a place\u2026" aria-label="Find a place">' : '') + '</div>';
     names.forEach(function (name) {
       var items = name === 'Sessions' ? D.encounters.filter(function (e) { return mapKey(e) === id; })

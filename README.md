@@ -38,7 +38,7 @@ The page holds one `div` and loads `tracker.js`. `data-sheet` is the sheet's **P
      data-campaign="kusahaulika"
      data-sheet="https://docs.google.com/spreadsheets/d/e/2PACX-1vRlv0WdayLN_yUWgJvDIR9QEdrf5ilagscVjWAmIhf8cHJwh92aHvxsHglEsL9eCRPVn4N2o3m2lFi2/pub"
      data-height="640px"></div>
-<script src="https://cdn.jsdelivr.net/gh/TychoDreq/sayarii-campaign-tracker@v2/tracker.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/TychoDreq/sayarii-campaign-tracker@v14/tracker.js"></script>
 ```
 
 Optional settings on the `div`:
@@ -97,6 +97,24 @@ The Maps tab's **Markers from** column lets one map show the landmarks of others
 `chuo-kikuu 4686,11753 0.73333 3.4; ghamarat 10059,4476 0.51776 3.1`
 
 Each entry is the source's map ID, the X,Y on this map where the source map's top left corner falls, the scale (pixels here per pixel there) and, optionally, the zoom its places show from (its Landmarks layer shows from half that). A place found on two source maps with the same name and spot appears once.
+
+### The trail: moving between maps on different pages
+
+Each place keeps its own page and map, joined by a trail above the map: **Known World › Bara Kusini › Kathira › Chuo Kikuu**. It comes from three columns on the Maps tab:
+
+| Column | What it does |
+|---|---|
+| Parent map | The Map ID one step up. It may belong to another campaign or page. |
+| Site page link | The page this map lives on; use the permanent address, `https://www.sayarii.world/index.php?cID=440`. |
+| Trail name | The short name in the trail (blank = the Tab label without its English gloss) |
+
+A step links to that map's page, or switches tabs when the map is on the same page. A map with no Parent map (a painted map, or the world map zoomed in on a region's page) takes the trail of the map whose Site page link is the page it sits on. A map with nothing above it shows no trail.
+
+Going down, a landmark's Site page link opens the next page. Links within the site end in `#map`, which opens the page at its first tracker map instead of the top; the browser's Back button returns to where the visitor was. A pop-up leaves out a link to the page it is already on.
+
+### Hide all
+
+**Hide all**, on the map and at the top of the side window, closes the side window (Layers or Sessions) and hides every marker and route, leaving the bare map at full width. **Show layers** (or **Show sessions**) brings everything back as it was. It lasts until the visitor leaves the page.
 
 ### Campaign maps and annotated maps
 
