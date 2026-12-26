@@ -38,7 +38,7 @@ The page holds one `div` and loads `tracker.js`. `data-sheet` is the sheet's **P
      data-campaign="kusahaulika"
      data-sheet="https://docs.google.com/spreadsheets/d/e/2PACX-1vRlv0WdayLN_yUWgJvDIR9QEdrf5ilagscVjWAmIhf8cHJwh92aHvxsHglEsL9eCRPVn4N2o3m2lFi2/pub"
      data-height="640px"></div>
-<script src="https://cdn.jsdelivr.net/gh/TychoDreq/sayarii-campaign-tracker@v14/tracker.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/TychoDreq/sayarii-campaign-tracker@v15/tracker.js"></script>
 ```
 
 Optional settings on the `div`:
@@ -110,7 +110,7 @@ Each place keeps its own page and map, joined by a trail above the map: **Known 
 
 A step links to that map's page, or switches tabs when the map is on the same page. A map with no Parent map (a painted map, or the world map zoomed in on a region's page) takes the trail of the map whose Site page link is the page it sits on. A map with nothing above it shows no trail.
 
-Going down, a landmark's Site page link opens the next page. Links within the site end in `#map`, which opens the page at its first tracker map instead of the top; the browser's Back button returns to where the visitor was. A pop-up leaves out a link to the page it is already on.
+Going down, a landmark's Site page link opens the next page. Every link opens at the top of its page, so a visitor meets the place before its map. A pop-up leaves out a link to the page it is already on.
 
 ### Hide all
 

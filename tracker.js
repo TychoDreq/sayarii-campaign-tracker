@@ -1226,7 +1226,7 @@
   var Icons = window.SayariiTrackerIcons;
   var Pop = window.SayariiTrackerPopup;
   var esc = Pop.esc;
-  var VERSION = '14.0.0';
+  var VERSION = '15.0.0';
   var DEFAULT_GIDS = { maps: 1, sessions: 2, encounters: 3, landmarks: 4 };
   // Where the point of a pin sits inside its drawing (fractions of its width and height).
   var PIN_TIP = { x: 0.4565, y: 0.954 };
@@ -1467,7 +1467,6 @@
     else window.addEventListener('resize', wide);
 
     var urls = this.sources();
-    this.landOnMap();
     if (urls) this.loadSheet(urls);
     else this.buildMap(null);   // no sheet: a plain map from data-src
   }
@@ -1651,8 +1650,6 @@
   function pageNo(url) { var m = /[?&]cID=(\d+)/.exec(String(url || '')); return m ? m[1] : ''; }
   function isThisPage(url) { var n = pageNo(url); return !!n && String(window.CCM_CID || pageNo(location.search)) === n; }
   function sameSite(url) { try { return new URL(url, location.href).host === location.host; } catch (e) { return false; } }
-  // Links within the site open the next page at its map (see landOnMap).
-  function toMap(url) { return sameSite(url) && url.indexOf('#') < 0 ? url + '#map' : url; }
 
   Tracker.prototype.trail = function () {
     var all = this.allMaps || [], row = this.mapRow, out = [], seen = {};
@@ -1676,29 +1673,12 @@
       if (i) { el = document.createElement('i'); el.textContent = '\u203a'; el.setAttribute('aria-hidden', 'true'); box.appendChild(el); }
       if (i === steps.length - 1) { el = document.createElement('span'); el.setAttribute('aria-current', 'page'); }
       else if ((!url || isThisPage(url)) && self.mapById(r.mapid)) { el = document.createElement('button'); el.type = 'button'; el.addEventListener('click', function () { self.switchMap(r.mapid); }); }
-      else if (url) { el = document.createElement('a'); el.href = toMap(url); }
+      else if (url) { el = document.createElement('a'); el.href = url; }
       else el = document.createElement('span');
       el.textContent = text;
       if (r.tablabel && r.tablabel !== text) el.title = r.tablabel;
       box.appendChild(el);
     });
-  };
-
-  // An address ending in #map opens the page at its map. The page above it can still grow while images
-  // load, so the position is corrected until everything has loaded or the visitor moves the page.
-  Tracker.prototype.landOnMap = function () {
-    if (location.hash !== '#map' || document.querySelector('.sayarii-tracker') !== this.el) return;
-    var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-    if (nav && nav.type === 'back_forward') return;   // Back returns to where the visitor was
-    var el = this.el, stop = false, n = 0;
-    el.style.scrollMarginTop = '90px';   // clear of the site's fixed header
-    function go() { if (!stop) el.scrollIntoView({ block: 'start' }); }
-    ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (t) {
-      window.addEventListener(t, function () { stop = true; }, { passive: true, once: true, capture: true });
-    });
-    go();
-    window.addEventListener('load', function () { setTimeout(go, 50); });
-    var t = setInterval(function () { go(); if (stop || ++n >= 8) clearInterval(t); }, 300);
   };
 
   // ---------- Hide all: a clear map ----------
@@ -2177,7 +2157,7 @@
     // A link to the page the map is already on is left out.
     if (site && !isThisPage(site)) {
       var here = sameSite(site);
-      h += '<p><a href="' + esc(toMap(site)) + '"' + (here ? '' : ' target="_blank" rel="noopener"') + '>' +
+      h += '<p><a href="' + esc(site) + '"' + (here ? '' : ' target="_blank" rel="noopener"') + '>' +
         (Icons.GLYPHS[l.type] && Icons.GLYPHS[l.type].set === 'world' ? 'Go to ' + esc(shortName(l.name) || 'this place') + ' \u25b6' : 'Read more about ' + esc(l.name || 'this place')) + '</a></p>';
     }
     var self = this, foot = (l.opensmaps || '').split(/[,;]/).map(function (x) { return x.trim(); })
