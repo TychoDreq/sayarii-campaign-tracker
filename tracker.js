@@ -229,6 +229,14 @@
     return s + '</svg>';
   }
 
+  // Several places too close together to show apart: a dark disc with their number.
+  function groupPin(n, size) {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="' + size + '" height="' + size + '" role="img" aria-label="' + n + ' places">' +
+      '<circle cx="18" cy="18" r="16.5" fill="' + COLORS.parchment + '" stroke="' + COLORS.ink + '" stroke-width="1.5"/>' +
+      '<circle cx="18" cy="18" r="13" fill="' + COLORS.ink + '"/>' +
+      '<text x="18" y="22.6" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="' + (n > 99 ? 11 : 13) + '" fill="' + COLORS.parchment + '">' + n + '</text></svg>';
+  }
+
   // Small chip where the route leaves for (or arrives from) another map.
   function routeLink(text, dir) {
     var arrow = dir === 'from'
@@ -239,7 +247,7 @@
   }
 
   root.SayariiTrackerIcons = { COLORS: COLORS, GLYPHS: GLYPHS, glyphPaths: glyphPaths,
-    landmarkBadge: landmarkBadge, regionPlate: regionPlate, sessionPin: sessionPin, routeLink: routeLink };
+    landmarkBadge: landmarkBadge, regionPlate: regionPlate, sessionPin: sessionPin, groupPin: groupPin, routeLink: routeLink };
 })(typeof window !== 'undefined' ? window : this);
 
 /* Map engine for the Sayarii Campaign Tracker.
@@ -1222,15 +1230,19 @@
   var Icons = window.SayariiTrackerIcons;
   var Pop = window.SayariiTrackerPopup;
   var esc = Pop.esc;
-  var VERSION = '15.0.0';
+  var VERSION = '16.0.0';
   var DEFAULT_GIDS = { maps: 1, sessions: 2, encounters: 3, landmarks: 4 };
   // Where the point of a pin sits inside its drawing (fractions of its width and height).
   var PIN_TIP = { x: 0.4565, y: 0.954 };
   var PIN_SIZE = 30, BADGE_SIZE = 34;
-  // World-set markers are sized by rank, and the smaller ranks only appear once the map is zoomed in
-  // far enough (zoom 1 = the whole map). A landmark's Size and Show from zoom columns override these.
+  // World-set markers are sized by rank. A landmark's Size column overrides this.
   var TYPE_SIZE = { 'Capital': 36, 'Major City': 30, 'Floating City': 30, 'Large Settlement': 27, 'Excavation City': 25, 'Ruins': 26, 'Town': 23, 'Village': 19, 'Island': 24 };
-  var TYPE_MIN_ZOOM = { 'Town': 2, 'Excavation City': 2, 'Ruins': 2, 'Island': 2, 'Village': 3 };
+  // Places show by level: 1 signposts, 2 landmarks, 3 everyday places. See "Levels of detail".
+  var SIGNPOSTS = { 'Region': 1, 'Capital': 1, 'Major City': 1, 'Floating City': 1 };
+  var ROOM_PX = 22;        // pins closer than this on screen are touching
+  var PLATES_ONLY = 1.3;   // a map with several signposts shows nothing else until zoomed in this far
+  var IN_VIEW_PX = 90;     // pins are drawn this far beyond the edge, so panning stays smooth
+  var KEEP_MINUTES = 5;    // how long a visitor's browser reuses its copy of the sheet
   var SIZE_WORDS = { 'x-small': 0.6, 'small': 0.8, 'normal': 1, 'medium': 1, 'large': 1.3, 'x-large': 1.6 };
   // A session's stops collapse into one pin when they would sit closer than this on screen.
   var CLUSTER_PX = 56;
@@ -1357,13 +1369,18 @@
     '.sct-tracker .sct-markers{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}',
     '.sct-mk{position:absolute;left:0;top:0;line-height:0;will-change:transform;pointer-events:auto;cursor:pointer;outline:none}',
     '.sct-mk svg{display:block;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.25));transition:transform .12s;transform-origin:50% 95%}',
-    '.sct-mk-landmark svg{transform-origin:50% 50%}',
+    '.sct-mk-landmark svg,.sct-mk-group svg{transform-origin:50% 50%}',
+    '.sct-places{position:absolute;inset:0;pointer-events:none}',
+    '.sct-lv1{z-index:3}', '.sct-lv2{z-index:2}', '.sct-lv3{z-index:1}',
+    '.sct-more{position:absolute;right:10px;bottom:10px;z-index:2;pointer-events:none;background:rgba(43,33,24,.85);color:#F4E8CC;font:600 12px/1.3 system-ui,sans-serif;padding:6px 10px;border-radius:14px}',
+    '.sct-more:empty{display:none}',
+    '.sct-lay-more{padding:4px 4px 2px;font:12px system-ui,sans-serif;color:#6E6152}',
     '.sct-mk:hover svg,.sct-mk:focus-visible svg,.sct-mk.sct-active svg{transform:scale(1.18)}',
     '.sct-mk:focus-visible svg{filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 3px #2B2118)}',
     '.sct-plate{display:inline-block;font-family:Georgia,serif;font-weight:700;line-height:1;letter-spacing:.12em;text-transform:uppercase;color:#F4E8CC;background:rgba(30,90,110,.92);border:1.5px solid #F4E8CC;border-radius:4px;padding:.5em .8em;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.4);transition:transform .12s}',
     '.sct-mk:hover .sct-plate,.sct-mk:focus-visible .sct-plate,.sct-mk.sct-active .sct-plate{transform:scale(1.08)}',
     '.sct-mk[data-name]:hover::after,.sct-mk[data-name]:focus-visible::after{content:attr(data-name);position:absolute;left:50%;top:100%;margin-top:4px;transform:translateX(-50%);white-space:nowrap;background:rgba(43,33,24,.9);color:#F4E8CC;font:600 12px/1.3 system-ui,sans-serif;padding:3px 8px;border-radius:4px;pointer-events:none;z-index:5}',
-    '.sct-mk[data-name]:hover,.sct-mk[data-name]:focus-visible{z-index:4}',
+    '.sct-mk[data-name]:hover,.sct-mk[data-name]:focus-visible{z-index:4}', '.sct-mk.sct-active{z-index:4}',
     '.sct-notice{position:absolute;left:10px;top:52px;max-width:70%;background:rgba(29,26,22,.88);color:#fff6e4;font:13px/1.4 system-ui,sans-serif;padding:8px 10px;border-radius:6px;z-index:3}'
   ].join('');
 
@@ -1382,14 +1399,14 @@
     var rows = [], row = [], field = '', i = 0, q = false, c;
     text = text.replace(/^\ufeff/, '');
     while (i < text.length) {
-      c = text[i];
       if (q) {
-        if (c === '"') {
-          if (text[i + 1] === '"') { field += '"'; i += 2; continue; }
-          q = false; i++; continue;
-        }
-        field += c; i++; continue;
+        var e = text.indexOf('"', i);
+        if (e < 0) { field += text.slice(i); break; }
+        field += text.slice(i, e);
+        if (text[e + 1] === '"') { field += '"'; i = e + 2; continue; }
+        q = false; i = e + 1; continue;
       }
+      c = text[i];
       if (c === '"') { q = true; i++; continue; }
       if (c === ',') { row.push(field); field = ''; i++; continue; }
       if (c === '\r') { i++; continue; }
@@ -1423,11 +1440,30 @@
   // A number from a cell (commas allowed). Zero is a real value (Session 0), so only blank means none.
   function num(v) { var n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return isFinite(n) ? n : NaN; }
 
-  function fetchCSV(url) {
-    return fetch(url, { cache: 'no-store' }).then(function (r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status + ' for ' + url);
-      return r.text();
-    }).then(function (t) { return toObjects(parseCSV(t)); });
+  // Google sends each tab whole, so a visitor's browser keeps its copy for a few minutes and the next
+  // map opens without downloading the list again. fresh (editor mode) and a page reload always
+  // fetch; if the sheet can't be reached, an older copy is used.
+  function fetchCSV(url, fresh) {
+    var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    if (nav && nav.type === 'reload') fresh = true;
+    var store = window.caches && caches.open ? caches.open('sayarii-tracker').catch(function () { return null; }) : Promise.resolve(null);
+    function table(t) { return toObjects(parseCSV(t)); }
+    return store.then(function (box) {
+      return (box ? box.match(url).catch(function () { return null; }) : Promise.resolve(null)).then(function (kept) {
+        var age = kept ? Date.now() - (+kept.headers.get('x-kept') || 0) : Infinity;
+        if (kept && !fresh && age >= 0 && age < KEEP_MINUTES * 60000) return kept.text().then(table);
+        return fetch(url, { cache: 'no-store' }).then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status + ' for ' + url);
+          return r.text();
+        }).then(function (t) {
+          if (box) box.put(url, new Response(t, { headers: { 'x-kept': String(Date.now()) } })).catch(function () { /* no room: fetch next time */ });
+          return table(t);
+        }, function (e) {
+          if (kept) return kept.text().then(table);
+          throw e;
+        });
+      });
+    });
   }
 
   // ---------- Tracker ----------
@@ -1504,7 +1540,7 @@
     var self = this, names = ['maps', 'sessions', 'encounters', 'landmarks'];
     this.notice('Loading campaign\u2026');
     Promise.all(names.map(function (n) {
-      return urls[n] ? fetchCSV(urls[n]).catch(function (e) { self.failed = (self.failed || []).concat(n); console.warn('Sayarii Campaign Tracker:', e); return []; }) : Promise.resolve([]);
+      return urls[n] ? fetchCSV(urls[n], !!self.admin).catch(function (e) { self.failed = (self.failed || []).concat(n); console.warn('Sayarii Campaign Tracker:', e); return []; }) : Promise.resolve([]);
     })).then(function (res) {
       // Campaign: sessions and stops must name it; maps and landmarks may name it or be blank (shared).
       var camp = self.campaign = (self.el.dataset.campaign || '').trim().toLowerCase();
@@ -1531,14 +1567,14 @@
   // Markers from: a map can show the landmarks of other maps (a city showing its districts' places), so
   // each place keeps one row in the sheet. The Maps tab's "Markers from" cell lists the source maps,
   // separated by semicolons: map ID, X,Y where that map's top left corner falls on this one, scale
-  // (pixels here per pixel there) and, optionally, the zoom its places show from. The Landmarks layer
-  // shows from half that zoom. A place listed on two source maps (same name, same spot) appears once.
+  // (pixels here per pixel there). When they show is worked out from the room on screen (see Levels of
+  // detail). A place listed on two source maps (same name, same spot) appears once.
   function linkedLandmarks(maps, all) {
     var out = [];
     maps.forEach(function (row) {
       var added = {};
       String(row.markersfrom || '').split(';').forEach(function (part) {
-        var t = part.trim().split(/[\s,]+/), src = (t[0] || '').toLowerCase(), ox = num(t[1]), oy = num(t[2]), k = num(t[3]), z = num(t[4]);
+        var t = part.trim().split(/[\s,]+/), src = (t[0] || '').toLowerCase(), ox = num(t[1]), oy = num(t[2]), k = num(t[3]);
         if (!src || !isFinite(ox) || !isFinite(oy) || !(k > 0)) {
           if (part.trim()) console.warn('Sayarii Campaign Tracker: Markers from not understood:', part.trim());
           return;
@@ -1548,7 +1584,7 @@
           var c = {}, f, name = String(l.name || '').toLowerCase().replace(/\s*\(.*$/, '').trim();
           for (f in l) c[f] = l[f];
           c.mapid = row.mapid; c.x = String(Math.round(ox + num(l.x) * k)); c.y = String(Math.round(oy + num(l.y) * k));
-          if (z > 0) c.showfromzoom = String(Math.max(num(l.showfromzoom) || 0, layerOf(l) === 'Landmarks' ? z / 2 : z));
+          c.showfromzoom = ''; c._linked = true;
           if (name && (added[name] || []).some(function (o) { return Math.hypot(num(o.x) - num(c.x), num(o.y) - num(c.y)) < 150; })) return;
           (added[name] = added[name] || []).push(c);
           out.push(c);
@@ -1816,10 +1852,13 @@
     var n = parseFloat(t);
     return isFinite(n) && n > 0 ? Math.min(n, 4) : 1;
   }
-  // The zoom from which a landmark shows: its Show from zoom cell, or its type's default.
-  function minZoomOf(l) {
-    var z = num(l.showfromzoom);
-    return isFinite(z) ? z : (TYPE_MIN_ZOOM[l.type] || 0);
+  // A landmark's own Show from zoom cell, if it has one.
+  function ownZoom(l) { var z = num(l.showfromzoom); return isFinite(z) ? z : null; }
+  function levelOf(l) {
+    if (SIGNPOSTS[l.type]) return l._linked ? 2 : 1;   // another map's signpost is a landmark here
+    if (l.type === 'Village') return 3;
+    if (Icons.GLYPHS[l.type] && Icons.GLYPHS[l.type].set === 'world') return 2;
+    return layerOf(l) === 'Landmarks' ? 2 : 3;
   }
   // A place name without its English gloss, for name plates: "Hazina Dada (the Rich Sisters)" -> "Hazina Dada".
   function shortName(n) { return String(n || '').replace(/\s*\(.*\)\s*$/, '').trim() || String(n || ''); }
@@ -1849,6 +1888,7 @@
 
   Tracker.prototype.layersChanged = function (v) {
     try { localStorage.setItem(this.layerStoreKey(v), JSON.stringify({ off: v.off, offTypes: v.offTypes })); } catch (e) { /* storage unavailable */ }
+    v.plan = null;
     this.syncLayerUI(v);
     if (this.cur === v && this.map) { this.map.draw ? this.map.draw() : this.position(); }
   };
@@ -1935,16 +1975,13 @@
     this.markers = this.cur.markers = [];
     function onThisMap(o) { return (o.mapid || '').toLowerCase() === id && isFinite(num(o.x)) && isFinite(num(o.y)); }
 
-    var mapScale = sizeFactor(row.markersize);
-    D.landmarks.filter(onThisMap).forEach(function (l) {
-      var k = mapScale * sizeFactor(l.size), label = (l.name || l.type) + (l.subtype ? ' (' + l.subtype + ')' : '');
-      var art = l.type === 'Region' ? Icons.regionPlate(shortName(l.name || 'Region'), k)
-        : Icons.landmarkBadge(l.type, { status: l.status, size: Math.round((TYPE_SIZE[l.type] || BADGE_SIZE) * k) });
-      var m = self.addMarker('landmark', l, art, { x: 0.5, y: 0.5 }, label);
-      m.minZoom = minZoomOf(l);
-      // The place's name shows on hover (a region's plate already shows it).
-      if (l.type !== 'Region') m.el.setAttribute('data-name', l.name || l.type);
-      if (!self.admin) m.el.removeAttribute('title');
+    // Landmarks become markers only when they come into view (see Levels of detail).
+    this.placeLayer = this.cur.placeLayer = document.createElement('div');
+    this.placeLayer.className = 'sct-places';
+    this.layer.appendChild(this.placeLayer);
+    this.cur.plan = null; this.cur.shown = [];
+    this.cur.places = D.landmarks.filter(onThisMap).map(function (l) {
+      return { kind: 'landmark', row: l, x: num(l.x), y: num(l.y), level: levelOf(l), own: ownZoom(l), el: null };
     });
     // Earlier sessions first, so the latest pins sit on top.
     this.groups = this.cur.groups = [];
@@ -1993,7 +2030,15 @@
   };
 
   Tracker.prototype.addMarker = function (kind, row, svg, anchor, label) {
-    var self = this, el = document.createElement('div');
+    var m = this.dress({ kind: kind, row: row, anchor: anchor, w: 0, h: 0 }, svg, label);
+    this.layer.appendChild(m.el);
+    this.markers.push(m);
+    return m;
+  };
+
+  // Give a marker its element: artwork, label, and tap and keyboard handling.
+  Tracker.prototype.dress = function (m, svg, label) {
+    var self = this, kind = m.kind, row = m.row, el = document.createElement('div');
     el.className = 'sct-mk sct-mk-' + kind + (row && row._draft ? ' sct-draft' : '');
     if (row && row._draft) label += ' (draft)';
     el.innerHTML = svg;
@@ -2004,7 +2049,7 @@
     if (this.admin && row && isFinite(num(row.x)) && (kind === 'stop' || kind === 'landmark')) {
       el.title = label + ' \u2014 X ' + Math.round(num(row.x)) + ', Y ' + Math.round(num(row.y));
     }
-    var m = { el: el, kind: kind, row: row, anchor: anchor, w: 0, h: 0 };
+    m.el = el;
     // A press that ends where it began (no drag) counts as a tap; see tapEnd.
     el.addEventListener('pointerdown', function (e) {
       self.tap = { m: m, id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now() };
@@ -2012,8 +2057,6 @@
     el.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); self.openMarker(m); }
     });
-    this.layer.appendChild(el);
-    this.markers.push(m);
     return m;
   };
 
@@ -2027,6 +2070,7 @@
 
   Tracker.prototype.openMarker = function (m) {
     if (m.kind === 'landmark') this.showLandmark(m.row);
+    else if (m.kind === 'group') this.openGroup(m);
     else if (m.kind === 'cluster') this.zoomTo(m.rows || [], true);
     else if (m.kind === 'link') this.switchMap(m.target.mapid, [m.target]);
     else if (m.kind === 'briefstop') this.openStopForm(this.brief.stops[m.index], m.index);
@@ -2064,6 +2108,7 @@
     var act = function (name, arg) {
       if (name === 'stop') self.showStop(+arg, true);
       else if (name === 'session') self.showSession(arg);
+      else if (name === 'place') self.showLandmark(self.data.landmarks[+arg]);
       else if (name === 'landmark') { var l = self.landmarkRow(arg); if (l) self.showLandmark(l); }
       else if (name === 'map') { Pop.close(); self.switchMap(arg); }
     };
@@ -2073,7 +2118,8 @@
 
   // Mark one marker as active (slightly larger) while its pop-up is open.
   Tracker.prototype.highlight = function (row) {
-    for (var i = 0; i < this.markers.length; i++) this.markers[i].el.classList.toggle('sct-active', this.markers[i].row === row);
+    this.active = row;
+    this.markers.concat((this.cur && this.cur.shown) || []).forEach(function (m) { if (m.el) m.el.classList.toggle('sct-active', !!row && m.row === row); });
   };
 
   // Centre the map on a row (keeping the zoom) when it is on this map.
@@ -2081,7 +2127,7 @@
     if (!this.mapRow) return;
     if (mapKey(row) !== mapKey(this.mapRow)) { this.switchMap(row.mapid, [row]); return; }
     if (!this.map || !this.map.ready) return;
-    var b = this.baseSize(), z = this.map.current().zoom, need = row.landmarkid !== undefined ? minZoomOf(row) : 0;
+    var b = this.baseSize(), z = this.map.current().zoom, need = row.landmarkid !== undefined ? this.zoomFor(row) : 0;
     this.map.setView({ zoom: Math.max(z, need), px: num(row.x) / b.w, py: num(row.y) / b.h }, true);
   };
 
@@ -2177,10 +2223,11 @@
     if (!(b.w > 0 && b.h > 0)) return;
     var vw = this.mapEl.clientWidth, vh = this.mapEl.clientHeight, i, j, zoom = map.current().zoom;
     this.clusterSessions(b);
+    this.drawPlaces(b, vw, vh, zoom);
     for (i = 0; i < this.markers.length; i++) {
       var m = this.markers[i];
       if (m.stop) m.hidden = !!m.stop.hidden;
-      if (m.hidden || this.isOff(m) || (m.minZoom && zoom < m.minZoom - 0.001)) { m.el.style.display = 'none'; continue; }
+      if (m.hidden || this.isOff(m)) { m.el.style.display = 'none'; continue; }
       var p = map.toScreen(num(m.row.x) / b.w, num(m.row.y) / b.h);
       if (!m.w) { m.el.style.display = ''; m.w = m.el.offsetWidth; m.h = m.el.offsetHeight; }
       var x = p.x - m.anchor.x * m.w + (m.dx || 0), y = p.y - m.anchor.y * m.h + (m.dy || 0);
@@ -2190,6 +2237,190 @@
       m.el.style.display = off ? 'none' : '';
       if (!off) m.el.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
     }
+  };
+
+  // ---------- Levels of detail ----------
+  // Every landmark has a level: 1 signposts (region and district plates, capitals, major cities),
+  // 2 landmarks (the Landmarks layer; towns, ruins and islands on the world map), 3 everyday places
+  // (every other layer; villages). Signposts always show. A map with several signposts opens with
+  // only those. The other levels appear once most of their pins have room on this screen, so the
+  // same rule suits every map, a phone or a wide window, and whichever layers are switched on.
+  // Pins still touching are gathered into a numbered group that opens as the map is zoomed in, and
+  // only pins in or near the view exist on the page. A Show from zoom cell overrides the level.
+
+  // Scales here are screen pixels per pixel of the full-size image (the sheet's X and Y).
+  Tracker.prototype.scaleNow = function (b) {
+    var k = this.map.nw / b.w;
+    return { now: this.map.scale * k, fit: this.map.fitScale() * k, max: this.map.limits().max * k };
+  };
+
+  // Distance from each place to its nearest neighbour, stored on the place as nn.
+  function nearest(list) {
+    var a = list.slice().sort(function (p, q) { return p.x - q.x; }), i, j, d;
+    for (i = 0; i < a.length; i++) {
+      var best = Infinity;
+      for (j = i - 1; j >= 0 && a[i].x - a[j].x < best; j--) { d = Math.hypot(a[i].x - a[j].x, a[i].y - a[j].y); if (d < best) best = d; }
+      for (j = i + 1; j < a.length && a[j].x - a[i].x < best; j++) { d = Math.hypot(a[i].x - a[j].x, a[i].y - a[j].y); if (d < best) best = d; }
+      a[i].nn = best;
+    }
+    return a.map(function (p) { return p.nn; }).sort(function (p, q) { return p - q; });
+  }
+
+  // Which places are switched on, and the scale from which levels 2 and 3 have room. Kept until the
+  // layers change.
+  Tracker.prototype.placePlan = function (v) {
+    if (v.plan) return v.plan;
+    var self = this, on = v.places.filter(function (p) { return !self.isOff(p); }), n = [0, 0, 0, 0], room = [0, 0, 0, 0], L, mid;
+    on.forEach(function (p) { n[p.level]++; });
+    for (L = 3; L >= 2; L--) {
+      mid = nearest(on.filter(function (p) { return p.level > 1 && p.level <= L; }));
+      mid = mid.length > 1 ? mid[Math.floor(mid.length / 2)] : Infinity;
+      room[L] = ROOM_PX / Math.max(mid, 0.5);
+    }
+    // Something always shows: the first levels that add up to a few places need no room.
+    var base = n[1] >= 3 ? 1 : n[1] + n[2] >= 3 ? 2 : 3;
+    return (v.plan = { on: on, room: room, base: base, plates: n[1] >= 3,
+      own: on.filter(function (p) { return p.own != null; }).map(function (p) { return p.own; }), steps: {}, count: 0 });
+  };
+
+  // The scale from which a level shows on this screen.
+  function levelScale(plan, L, s) {
+    if (L <= plan.base) return 0;
+    var k = Math.max(plan.room[L], L === 3 ? plan.room[2] : 0);
+    if (plan.plates) k = Math.max(k, s.fit * PLATES_ONLY);
+    return Math.min(k, Math.max(s.fit * PLATES_ONLY, s.max * 0.6));   // always within reach
+  }
+
+  // The pins and groups to draw at this scale, for the whole map. Worked out in steps of scale and
+  // kept, so moving the map only has to place them.
+  Tracker.prototype.placeStep = function (v, s, zoom) {
+    var plan = this.placePlan(v), two = s.now >= levelScale(plan, 2, s) * 0.999, three = s.now >= levelScale(plan, 3, s) * 0.999;
+    var step = Math.floor(Math.log(s.now) / Math.LN2 * 3 + 0.001);
+    var key = step + (two ? 'b' : '') + (three ? 'c' : '') + plan.own.filter(function (z) { return zoom >= z - 0.001; }).length;
+    if (plan.steps[key]) return plan.steps[key];
+    if (++plan.count > 24) { plan.steps = {}; plan.count = 1; }
+    var draw = [], rest = [], loose = { 2: [], 3: [] }, R = ROOM_PX / Math.pow(2, step / 3);
+    plan.on.forEach(function (p) {
+      var show = p.own != null ? zoom >= p.own - 0.001 : p.level === 1 || (p.level === 2 ? two : three);
+      if (!show) rest.push(p);
+      else if (p.level === 1 || p.row.type === 'Region' || p.row._draft) draw.push(p);
+      else loose[p.level].push(p);
+    });
+    [3, 2].forEach(function (L) {
+      var cells = {}, out = [];
+      loose[L].forEach(function (p) {
+        var cx = Math.floor(p.x / R), cy = Math.floor(p.y / R), hit = null, best = R, i, j;
+        for (i = cx - 1; i <= cx + 1; i++) for (j = cy - 1; j <= cy + 1; j++) (cells[i + ',' + j] || []).forEach(function (g) {
+          var d = Math.hypot(g.x0 - p.x, g.y0 - p.y);
+          if (d < best) { best = d; hit = g; }
+        });
+        if (hit) { hit.members.push(p); return; }
+        hit = { kind: 'group', level: L, x0: p.x, y0: p.y, members: [p], el: null };
+        (cells[cx + ',' + cy] = cells[cx + ',' + cy] || []).push(hit);
+        out.push(hit);
+      });
+      out.forEach(function (g) {
+        if (g.members.length === 1) { draw.push(g.members[0]); return; }
+        g.x = g.y = 0;
+        g.members.forEach(function (p) { g.x += p.x / g.members.length; g.y += p.y / g.members.length; });
+        draw.push(g);
+      });
+    });
+    return (plan.steps[key] = { draw: draw, rest: rest });
+  };
+
+  Tracker.prototype.drawPlaces = function (b, vw, vh, zoom) {
+    var v = this.cur, self = this;
+    if (!v || !v.places) return;
+    var map = this.map, shown = [], more = 0, i, p, q;
+    if (!this.cleared && v.places.length) {
+      var step = this.placeStep(v, this.scaleNow(b), zoom), stamp = v.stamp = (v.stamp || 0) + 1, fresh = null;
+      for (i = 0; i < step.draw.length; i++) {
+        p = step.draw[i]; q = map.toScreen(p.x / b.w, p.y / b.h);
+        if (q.x < -IN_VIEW_PX || q.y < -IN_VIEW_PX || q.x > vw + IN_VIEW_PX || q.y > vh + IN_VIEW_PX) continue;
+        if (!p.el) this.dressPlace(p);
+        if (!p.el.parentNode) { fresh = fresh || document.createDocumentFragment(); fresh.appendChild(p.el); }
+        p.stamp = stamp; p.sx = q.x; p.sy = q.y;
+        shown.push(p);
+      }
+      for (i = 0; i < step.rest.length; i++) {
+        q = map.toScreen(step.rest[i].x / b.w, step.rest[i].y / b.h);
+        if (q.x >= 0 && q.y >= 0 && q.x <= vw && q.y <= vh) more++;
+      }
+      if (fresh) this.placeLayer.appendChild(fresh);
+      for (i = 0; i < shown.length; i++) {
+        p = shown[i];
+        if (!p.w) { p.w = p.el.offsetWidth; p.h = p.el.offsetHeight; }
+        p.el.style.transform = 'translate(' + Math.round(p.sx - p.w / 2) + 'px,' + Math.round(p.sy - p.h / 2) + 'px)';
+      }
+    }
+    (v.shown || []).forEach(function (o) {
+      if (o.stamp === stamp && stamp) return;
+      if (self.tap && self.tap.m === o) { shown.push(o); return; }   // a press in progress keeps its pin
+      if (o.el.parentNode) o.el.parentNode.removeChild(o.el);
+    });
+    v.shown = shown;
+    this.moreNote(v, more);
+  };
+
+  Tracker.prototype.dressPlace = function (p) {
+    var v = this.cur, l = p.row;
+    if (p.kind === 'group') {
+      var n = p.members.length, size = n > 99 ? 40 : n > 9 ? 36 : 32;
+      this.dress(p, Icons.groupPin(n, size), n + ' places here: zoom in');
+      p.el.setAttribute('data-name', n + ' places');
+      p.el.removeAttribute('title');
+      p.w = p.h = size;
+    } else {
+      var k = sizeFactor(v.row.markersize) * sizeFactor(l.size), size1 = Math.round((TYPE_SIZE[l.type] || BADGE_SIZE) * k);
+      this.dress(p, l.type === 'Region' ? Icons.regionPlate(shortName(l.name || 'Region'), k) : Icons.landmarkBadge(l.type, { status: l.status, size: size1 }),
+        (l.name || l.type) + (l.subtype ? ' (' + l.subtype + ')' : ''));
+      // The place's name shows on hover (a region's plate already shows it).
+      if (l.type !== 'Region') p.el.setAttribute('data-name', l.name || l.type);
+      if (!this.admin) p.el.removeAttribute('title');
+      if (this.active === l) p.el.classList.add('sct-active');
+    }
+    p.el.classList.add('sct-lv' + (p.row && p.row.type === 'Region' ? 1 : p.level));
+  };
+
+  // "Zoom in for 269 more places", so a map showing only its signposts doesn't look finished.
+  Tracker.prototype.moreNote = function (v, n) {
+    if (v.more === n) return;
+    v.more = n;
+    if (!v.moreEl) {
+      v.moreEl = document.createElement('div');
+      v.moreEl.className = 'sct-more';
+      v.mapEl.appendChild(v.moreEl);
+    }
+    v.moreEl.textContent = n ? 'Zoom in for ' + n + ' more ' + (n === 1 ? 'place' : 'places') : '';
+  };
+
+  // The zoom at which one place shows on its own, for going to it from the Layers window or a link.
+  Tracker.prototype.zoomFor = function (row) {
+    var v = this.cur, p = v && v.places && v.places.filter(function (o) { return o.row === row; })[0];
+    if (!p) return 0;
+    if (p.own != null) return p.own;
+    if (p.level === 1) return 0;
+    var s = this.scaleNow(this.baseSize()), plan = this.placePlan(v);
+    var k = Math.max(levelScale(plan, p.level, s), p.nn > 0 && isFinite(p.nn) ? ROOM_PX * 1.3 / p.nn : 0);
+    return Math.min(k, s.max * 0.6) / s.fit;
+  };
+
+  // A group: zoom in until it opens. Places too close to part, even at full zoom, are listed instead.
+  Tracker.prototype.openGroup = function (g) {
+    var b = this.baseSize(), s = this.scaleNow(b), xs = g.members.map(function (p) { return p.x; }), ys = g.members.map(function (p) { return p.y; });
+    var span = Math.max(Math.max.apply(null, xs) - Math.min.apply(null, xs), Math.max.apply(null, ys) - Math.min.apply(null, ys));
+    if (s.now >= s.max * 0.95 || span * s.max < ROOM_PX) {
+      var D = this.data;
+      this.popup({ body: '<h2>' + g.members.length + ' places</h2><ul class="sct-list">' + g.members.map(function (p) {
+        return '<li><button type="button" class="sct-link" data-act="place" data-arg="' + D.landmarks.indexOf(p.row) + '">' + esc(p.row.name || p.row.type) + '</button></li>';
+      }).join('') + '</ul>' });
+      return;
+    }
+    var gaps = nearest(g.members.map(function (p) { return { x: p.x, y: p.y }; })), gap = gaps[Math.floor(gaps.length / 2)] || 1;
+    var k = Math.min(ROOM_PX * 1.6 / gap, Math.min(this.mapEl.clientWidth, this.mapEl.clientHeight) * 0.7 / Math.max(span, 1));
+    k = Math.min(Math.max(k, s.now * 1.8), s.max);
+    this.map.setView({ zoom: k / s.fit, px: g.x / b.w, py: g.y / b.h }, true);
   };
 
   // ---------- Editor mode ----------
@@ -2722,6 +2953,7 @@
         else if (a === 'layer') { var v = self.cur; v.off[arg] = !v.off[arg]; self.layersChanged(v); }
         else if (a === 'expand') {
           var lay = act.closest('.sct-lay'), open = !lay.classList.contains('sct-open');
+          if (open && lay.getAttribute('data-filled') !== 'all') self.fillLayer(lay);
           lay.classList.toggle('sct-open', open); act.setAttribute('aria-expanded', open ? 'true' : 'false');
         }
         return;
@@ -2791,41 +3023,52 @@
     names.forEach(function (name) {
       var items = name === 'Sessions' ? D.encounters.filter(function (e) { return mapKey(e) === id; })
         : lms.filter(function (l) { return layerOf(l) === name; });
-      var body = '';
-      if (name === 'Sessions') {
-        body = items.map(function (e) {
-          return '<button type="button" data-act="stop" data-arg="' + D.encounters.indexOf(e) + '">' + esc(e.session + (e.stop ? '.' + e.stop : '')) + ' ' + esc(e.title || 'Untitled stop') + '</button>';
-        }).join('');
-      } else {
-        body = items.slice().sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); }).map(function (l) {
-          var sub = [l.type, l.subtype].filter(Boolean).join(' \u00b7 ');
-          return '<button type="button" data-act="place" data-arg="' + D.landmarks.indexOf(l) + '" data-find="' + esc(String((l.name || '') + ' ' + sub).toLowerCase()) + '">' +
-            Icons.landmarkBadge(l.type, { status: l.status, size: 22 }) + '<span>' + esc(l.name || l.landmarkid || l.type) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></button>';
-        }).join('');
-      }
       h += '<div class="sct-lay" data-layer="' + esc(name) + '"><div class="sct-lay-head">' +
         '<button type="button" class="sct-lay-tog" data-act="layer" data-arg="' + esc(name) + '" data-layer="' + esc(name) + '" aria-pressed="true" title="Show or hide ' + esc(name) + '">' +
         '<i></i><span class="sct-lay-n">' + esc(name) + '</span><span class="sct-lay-c">' + items.length + '</span></button>' +
         '<button type="button" class="sct-lay-exp" data-act="expand" aria-expanded="false" aria-label="List ' + esc(name) + '">\u25b6</button></div>' +
-        '<div class="sct-lay-body">' + body + '</div></div>';
+        '<div class="sct-lay-body"></div></div>';
     });
     if (!names.length) h += '<p class="sct-lay-none">Nothing is marked on this map yet.</p>';
     return h;
   };
 
+  // A layer's list, built when it is first opened (a city can hold thousands of places). q: only the
+  // places matching a search, up to a screenful or two.
+  Tracker.prototype.fillLayer = function (lay, q) {
+    var D = this.data, id = mapKey(this.cur.row), name = lay.getAttribute('data-layer'), rows, LIMIT = 60;
+    if (name === 'Sessions') {
+      rows = D.encounters.filter(function (e) { return mapKey(e) === id; }).map(function (e) {
+        var text = e.session + (e.stop ? '.' + e.stop : '') + ' ' + (e.title || 'Untitled stop');
+        return { text: text, html: function () { return '<button type="button" data-act="stop" data-arg="' + D.encounters.indexOf(e) + '">' + esc(text) + '</button>'; } };
+      });
+    } else {
+      rows = D.landmarks.filter(function (l) { return mapKey(l) === id && isFinite(num(l.x)) && isFinite(num(l.y)) && layerOf(l) === name; })
+        .sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); }).map(function (l) {
+          var sub = [l.type, l.subtype].filter(Boolean).join(' \u00b7 ');
+          return { text: (l.name || '') + ' ' + sub, html: function () {
+            return '<button type="button" data-act="place" data-arg="' + D.landmarks.indexOf(l) + '">' + Icons.landmarkBadge(l.type, { status: l.status, size: 22 }) +
+              '<span>' + esc(l.name || l.landmarkid || l.type) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></button>';
+          } };
+        });
+    }
+    if (q) rows = rows.filter(function (o) { return o.text.toLowerCase().indexOf(q) >= 0; });
+    lay.querySelector('.sct-lay-body').innerHTML = (q ? rows.slice(0, LIMIT) : rows).map(function (o) { return o.html(); }).join('') +
+      (q && rows.length > LIMIT ? '<p class="sct-lay-more">and ' + (rows.length - LIMIT) + ' more: keep typing</p>' : '');
+    lay.setAttribute('data-filled', q ? '' : 'all');
+    return rows.length;
+  };
+
   // Search: show only matching places, with their layers opened; an empty box restores the list.
   Tracker.prototype.filterPlaces = function (q) {
+    var self = this;
     q = String(q || '').trim().toLowerCase();
     Array.prototype.forEach.call(this.listEl.querySelectorAll('.sct-lay'), function (lay) {
-      var hits = 0;
-      Array.prototype.forEach.call(lay.querySelectorAll('.sct-lay-body button'), function (b) {
-        var ok = !q || (b.getAttribute('data-find') || b.textContent.toLowerCase()).indexOf(q) >= 0;
-        b.style.display = ok ? '' : 'none';
-        if (ok) hits++;
-      });
+      var hits = q ? self.fillLayer(lay, q) : 0, open = hits > 0;
+      if (!q) { lay.querySelector('.sct-lay-body').innerHTML = ''; lay.setAttribute('data-filled', ''); }
       lay.style.display = q && !hits ? 'none' : '';
-      if (q) lay.classList.toggle('sct-open', hits > 0);
-      else lay.classList.remove('sct-open');
+      lay.classList.toggle('sct-open', open);
+      lay.querySelector('.sct-lay-exp').setAttribute('aria-expanded', open ? 'true' : 'false');
     });
   };
 

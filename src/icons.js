@@ -223,6 +223,14 @@
     return s + '</svg>';
   }
 
+  // Several places too close together to show apart: a dark disc with their number.
+  function groupPin(n, size) {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="' + size + '" height="' + size + '" role="img" aria-label="' + n + ' places">' +
+      '<circle cx="18" cy="18" r="16.5" fill="' + COLORS.parchment + '" stroke="' + COLORS.ink + '" stroke-width="1.5"/>' +
+      '<circle cx="18" cy="18" r="13" fill="' + COLORS.ink + '"/>' +
+      '<text x="18" y="22.6" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="' + (n > 99 ? 11 : 13) + '" fill="' + COLORS.parchment + '">' + n + '</text></svg>';
+  }
+
   // Small chip where the route leaves for (or arrives from) another map.
   function routeLink(text, dir) {
     var arrow = dir === 'from'
@@ -233,5 +241,5 @@
   }
 
   root.SayariiTrackerIcons = { COLORS: COLORS, GLYPHS: GLYPHS, glyphPaths: glyphPaths,
-    landmarkBadge: landmarkBadge, regionPlate: regionPlate, sessionPin: sessionPin, routeLink: routeLink };
+    landmarkBadge: landmarkBadge, regionPlate: regionPlate, sessionPin: sessionPin, groupPin: groupPin, routeLink: routeLink };
 })(typeof window !== 'undefined' ? window : this);

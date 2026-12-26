@@ -38,7 +38,7 @@ The page holds one `div` and loads `tracker.js`. `data-sheet` is the sheet's **P
      data-campaign="kusahaulika"
      data-sheet="https://docs.google.com/spreadsheets/d/e/2PACX-1vRlv0WdayLN_yUWgJvDIR9QEdrf5ilagscVjWAmIhf8cHJwh92aHvxsHglEsL9eCRPVn4N2o3m2lFi2/pub"
      data-height="640px"></div>
-<script src="https://cdn.jsdelivr.net/gh/TychoDreq/sayarii-campaign-tracker@v15/tracker.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/TychoDreq/sayarii-campaign-tracker@v16/tracker.js"></script>
 ```
 
 Optional settings on the `div`:
@@ -67,36 +67,54 @@ Every landmark belongs to a layer, named in the Landmarks tab's Layer column (bl
 
 The **world** icon set holds navigation markers for a map of the whole world, ranked like the painted map's own key:
 
-| Type | Marker | Size | Shows from zoom |
+| Type | Marker | Size | Level |
 |---|---|---|---|
-| Region | Name plate with the region's name (any English gloss in brackets is left off the plate) | | always |
-| Capital | Star | 36 px | always |
-| Major City | Diamond | 30 px | always |
-| Floating City | Purple diamond | 30 px | always |
-| Large Settlement | Ringed dot | 27 px | always |
+| Region | Name plate with the region's name (any English gloss in brackets is left off the plate) | | 1 |
+| Capital | Star | 36 px | 1 |
+| Major City | Diamond | 30 px | 1 |
+| Floating City | Purple diamond | 30 px | 1 |
+| Large Settlement | Ringed dot | 27 px | 2 |
 | Excavation City | Hollow diamond | 25 px | 2 |
 | Ruins | Round badge with ruined columns | 26 px | 2 |
 | Island | Round badge with an island | 24 px | 2 |
 | Town | Dot | 23 px | 2 |
 | Village | Ring | 19 px | 3 |
 
-Zoom 1 is the whole map. Towns and villages stay hidden until the map is zoomed in that far, so the full-world view shows only regions, capitals and major cities; choosing a hidden place in the Layers window zooms in far enough to show it. Every landmark (not only world markers) shows its name on hover. A world marker's Site page link opens as **Go to [place]**; links to pages on the same site open in the same tab, links elsewhere in a new tab.
+Every landmark (not only world markers) shows its name on hover. A world marker's Site page link opens as **Go to [place]**; links to pages on the same site open in the same tab, links elsewhere in a new tab.
 
 Three optional columns change sizes and zoom:
 
 | Tab | Column | What it does |
 |---|---|---|
 | Landmarks | Size | x-small, small, normal, large, x-large, or a number such as 1.5 (times the type's size) |
-| Landmarks | Show from zoom | Overrides the type's zoom, for example 2 to hide a ruin until zoomed in |
+| Landmarks | Show from zoom | Overrides the place's level: it shows from this zoom (1 = whole map). Rarely needed |
 | Maps | Marker size | The same words or number, applied to every marker on that map (a landmark's Size multiplies it) |
+
+### Levels of detail
+
+Which places show depends on the room on screen, so no map needs zoom settings and any number of places stays quick and readable:
+
+| Level | City and district maps | World map | Shows |
+|---|---|---|---|
+| 1. Signposts | District and campus plates | Regions, capitals, major cities | Always |
+| 2. Landmarks | The Landmarks layer | Large settlements, towns, ruins, islands | Once most have room |
+| 3. Everyday places | Every other layer | Villages | Closer in, once most have room |
+
+- A map with three or more signposts opens with only those. Otherwise it opens with its landmarks as well, and a small map with room to spare shows everything.
+- Room is measured on the visitor's screen and counts only the layers switched on, so a phone zooms in further, and turning on Lodging alone brings the inns out sooner.
+- Pins that still touch are gathered into a numbered group. Clicking it zooms in until it opens; places too close to part are listed.
+- A note on the map ("Zoom in for 269 more places") counts what is still hidden in view.
+- Only pins in or near the view exist on the page. The Layers window and its search always cover every place, and choosing one zooms to it.
+
+A visitor's browser keeps its copy of the sheet for five minutes, so moving between maps doesn't download it again. A page reload or editor mode always reads the published sheet afresh, and if the sheet can't be reached the last copy is used.
 
 ### Showing other maps' places
 
 The Maps tab's **Markers from** column lets one map show the landmarks of others, for example a city map showing its districts' places. Each place keeps its single row in the Landmarks tab, so an edit there updates every map that shows it. List the source maps, separated by semicolons:
 
-`chuo-kikuu 4686,11753 0.73333 3.4; ghamarat 10059,4476 0.51776 3.1`
+`chuo-kikuu 4686,11753 0.73333; ghamarat 10059,4476 0.51776`
 
-Each entry is the source's map ID, the X,Y on this map where the source map's top left corner falls, the scale (pixels here per pixel there) and, optionally, the zoom its places show from (its Landmarks layer shows from half that). A place found on two source maps with the same name and spot appears once.
+Each entry is the source's map ID, the X,Y on this map where the source map's top left corner falls, and the scale (pixels here per pixel there). A zoom after the scale, used before version 16, is ignored. A signpost of the source map counts as a landmark here. A place found on two source maps with the same name and spot appears once.
 
 ### The trail: moving between maps on different pages
 
